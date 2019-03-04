@@ -2,17 +2,20 @@
 
 Stream2segment is based on template files. Hereafter, we will refer to:
 
- * download config (file name convention: `download.yaml`): the file used to define the parameters for the download subroutine, including the database URL where to save the data. Currently supported are PostgreSQL (installable locally or remotely) and SQLite, which saves all data in a single portable local file
-  * processing module (file name convention: `processing.py`): the Python file where the user implements the Python code of the processing subroutine for a single segment, and optionally the functions displaying user-defined plots in the GUI
-  * processing config (file name convention: `processing.yaml`): the (optional) configuration file of the \emph{processing module} where the user implements all parameters needed to be passed therein (including which segments to process)
+ * `download config` (file name convention: `download.yaml`): the file used to define the parameters for the download subroutine, including the database URL where to save the data. Currently supported are PostgreSQL (installable locally or remotely) and SQLite, which saves all data in a single portable local file
+  * `processing module` (file name convention: `processing.py`): the Python file where the user implements the Python code of the processing subroutine for a single segment, and optionally the functions displaying user-defined plots in the GUI
+  * `processing config` (file name convention: `processing.yaml`): the (optional) configuration file of the `processing module` where the user implements all parameters needed to be passed therein (including which segments to process)
 
 All configuration files are in YAML syntax, a human-readable data serialization language. Both download and processing subroutines feature a logging system printing relevant information to file or database, can be gracefully stopped at any moment with the CTRL+C key and display a progress bar with the available remaining time (more reliable during processing than during download, but nevertheless very useful for a rough estimation also in the latter case). In a potentially days long execution, these features are particularly useful.
 
+Any command mentioned in this section can be invoked with the `--help` option for details `s2s init --help`).
 
 ## Initializing
 
+The initial step is to create in a specified directory the template files. The specific command (see details below) will generate one `download config` and two `processing module`s (with their `processing config`s) for two common cases of processing (in future versions, we plan to increase the amount of processing files in order to increase the use case coverage) Any implementation detail not mentioned in this section is provided in the template files. 
+
 <details>
-  <summary>Detailed command line help</summary>
+  <summary>Command details</summary>
 
   ```
 s2s init [OPTIONS] OUTDIR
@@ -25,67 +28,12 @@ Options:
 ```
 </details>
 
-The initial step is to run (see below for details):
-
-```
-s2s init DESTINATION_DIRECTORY
-```
-
-to create in a specified directory the template files. By default, it generates one `download config` and two `processing module`s (with their `processing config`s) for two common cases of processing (in future versions, we plan to increase the amount of processing files in order to increase the use case coverage) Any implementation detail not mentioned in this section is provided in the template files. Any command mentioned in this section can be invoked with the `--help` argument for details `s2s init --help`).
-
 ## Downloading
 
-The download routine can be started by editing the parameters of the \emph{download config} and then run from a terminal (see below for details):
+The download routine can be started by editing the parameters of the `download config` and running the relative command.
 
-```
-s2s download -c download.yaml
-```
-
-## Processing
-
-Once downloaded, data can be processed by invoking the command (see below for details):
-
-```
-s2s process -d download.yaml -c process.yaml -p process.py [output.csv]
-```
-
-which needs a user-defined `processing config` and a `processing module`, usually created by editing the  template files.
-The `processing config` accepts any kind of parameter to configure the execution, including the selection of suitable segments via a parameter named `segment\_select` which accepts a list of fields (the columns of each segment database row and related tables, e.g. channel, station, data center, event), associated to a value given in simple string expression, which will be converted by the program in the corresponding SQL syntax.
-The `processing module` is a Python module with a single mandatory function:
-```
-def main(segment, config)
-```
-
-which will define the code to be executed on each selected segment. If the optional `output.csv` argument is provided, the function might return a list or dictionary of values which will be written as row of the CSV file. Nevertheless, there are no restrictions on what can be implemented: the idea of the `processing module` is simply to release the user from all unnecessary burden, and provide the flexibility of RDBMS with no need of SQL knowledge. Everything implemented in the `processing config` is exposed to the user via the `config` argument in the form of a Python dictionary, whereas the `segment` argument is a simple Python object representing the currently processed segment. Its attributes return all sort of segment's data (e.g. `segment.arrival_time`, `segment.max_duration_ratio`, `segment.has_data`) including related database entities (e.g., `segment.event`, `segment.station`) in form of other Python objects. Also provided are several methods (e.g., `segment.stream()`, `segment.inventory()`) returning objects for working with [ObSpy](https://github.com/obspy/obspy/wiki).
-
-A documented list of all these properties is provided in all templates generated with `s2s init`. Stream2segment implements also several math utilities and functions, which can be listed and printed on the screen via the command `s2s utils mathinfo`. All functions are a complement to the rich set of utilities of the ObsPy library (installed with the package). The user can also execute the whole process subroutine into several Python sub-processes to fully leverage multiple processors on a given machine.
-
-## Visualizing
-
-Stream2segment can also visualize processed (or raw) data and meta-data in a GUI (remotely as web portal or locally in the web browser) with any kind of user-implemented plots. The visualization subroutine is somehow related to the processing, as in many cases a user might want to use it to debug or inspect the processing results. Therefore, the GUI can be opened via a command with the same arguments used for processing (see below for details):
-```
-s2s show -d download.yaml -c process.yaml -p process.py
-```
-
-In this case, `processing module` will define the the plots to be visualized via a decorator `@gui.plot` attachable to any user-defined function, and an optional pre-processing function via the decorator `@gui.preprocess`. Both functions share the same signature of the `main` function defined above and should return data displayable as plot (e.g., numeric arrays).
-The `processing config` will define several parameters which will customize the GUI: e.g., define the segment's signal and noise windows, or the labels (displayed via check boxes) for annotating segments in the framework of supervised machine learning applications, or to simply assign categories which will be saved to the database and can be then selected to process segments subsets).
-
-## Utilities
-
-Finally, stream2segment implements several utilities which are referenced below (see command `s2s utils` for details, and relative sub-commands).
-
-## Commands (details)
-
-
-```
-s2s init [OPTIONS] OUTDIR
-
-  Creates template files for launching download, processing and visualization. OUTDIR will be created if
-  it does not exist
-
-Options:
-  --help  Show this message and exit.
-```
+<details>
+   <summary>Command details</summary>
 
 ```
 s2s download [OPTIONS]
@@ -217,6 +165,24 @@ Options:
                                   specified maximum
   --help                          Show this message and exit.
 ```
+</details>
+
+## Processing
+
+Once downloaded, data can be processed by invoking the relative command (see below for details) which needs a user-defined `processing config` and a `processing module`, usually created by editing the  template files.
+The `processing config` accepts any kind of parameter to configure the execution, including the selection of suitable segments via a parameter named `segment\_select` which accepts a list of fields (the columns of each segment database row and related tables, e.g. channel, station, data center, event), associated to a value given in simple string expression, which will be converted by the program in the corresponding SQL syntax.
+The `processing module` is a Python module with a single mandatory function:
+
+```
+def main(segment, config)
+```
+
+which will define the code to be executed on each selected segment. If the optional `output.csv` argument is provided, the function might return a list or dictionary of values which will be written as row of the CSV file. Nevertheless, there are no restrictions on what can be implemented: the idea of the `processing module` is simply to release the user from all unnecessary burden, and provide the flexibility of RDBMS with no need of SQL knowledge. Everything implemented in the `processing config` is exposed to the user via the `config` argument in the form of a Python dictionary, whereas the `segment` argument is a simple Python object representing the currently processed segment. Its attributes return all sort of segment's data (e.g. `segment.arrival_time`, `segment.max_duration_ratio`, `segment.has_data`) including related database entities (e.g., `segment.event`, `segment.station`) in form of other Python objects. Also provided are several methods (e.g., `segment.stream()`, `segment.inventory()`) returning objects for working with [ObSpy](https://github.com/obspy/obspy/wiki).
+
+A documented list of all these properties is provided in all templates generated with `s2s init`. Stream2segment implements also several math utilities and functions, which can be listed and printed on the screen via the command `s2s utils mathinfo`. All functions are a complement to the rich set of utilities of the ObsPy library (installed with the package). The user can also execute the whole process subroutine into several Python sub-processes to fully leverage multiple processors on a given machine.
+
+<details>
+   <summary>Command details</summary>
 
 ```
 s2s process [OPTIONS] [OUTFILE]
@@ -263,6 +229,18 @@ Options:
   --help                        Show this message and exit.
 ```
 
+</details>
+
+## Visualizing
+
+Stream2segment can also visualize processed (or raw) data and meta-data in a GUI (remotely as web portal or locally in the web browser) with any kind of user-implemented plots. The visualization subroutine is somehow related to the processing, as in many cases a user might want to use it to debug or inspect the processing results. Therefore, the GUI can be opened via the relative command (see below for details) with the same arguments used for processing.
+
+In this case, `processing module` will define the the plots to be visualized via a decorator `@gui.plot` attachable to any user-defined function, and an optional pre-processing function via the decorator `@gui.preprocess`. Both functions share the same signature of the `main` function defined above and should return data displayable as plot (e.g., numeric arrays).
+The `processing config` will define several parameters which will customize the GUI: e.g., define the segment's signal and noise windows, or the labels (displayed via check boxes) for annotating segments in the framework of supervised machine learning applications, or to simply assign categories which will be saved to the database and can be then selected to process segments subsets).
+
+<details>
+<summary>Command details</summary>
+
 ```
 s2s show [OPTIONS]
 
@@ -284,7 +262,14 @@ Options:
   -p, --pyfile FILE         Optional: The path to the python file with the plot functions implemented
   --help                    Show this message and exit.
 ```
+</details>
 
+## Utilities
+
+Finally, stream2segment implements several utilities which are detailed below. The name of these utilities might be renamed or increased in future version, for safety always type `s2s utils --help` for details).
+
+<details>
+<summary>Command details</summary>
 
 ```
 s2s utils [OPTIONS] COMMAND [ARGS]...
@@ -304,3 +289,4 @@ Commands:
             than using obspy routines directly for large number of points.
             For details, type s2s utils ttcreate --help
 ```
+</details>
