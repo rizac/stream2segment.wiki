@@ -170,7 +170,9 @@ Options:
 ## Processing
 
 Once downloaded, data can be processed by invoking the relative command (see below for details) which needs a user-defined `processing config` and a `processing module`, usually created by editing the  template files.
-The `processing config` accepts any kind of parameter to configure the execution, including the selection of suitable segments via a parameter named `segment\_select` which accepts a list of fields (the columns of each segment database row and related tables, e.g. channel, station, data center, event), associated to a value given in simple string expression, which will be converted by the program in the corresponding SQL syntax.
+
+The `processing config` accepts any kind of parameter to configure the execution, including the selection of suitable segments via a parameter named `segment_select` which accepts a list of fields (the columns of each segment database row and related tables, e.g. channel, station, data center, event), associated to a value given in simple string expression, which will be converted by the program in the corresponding SQL syntax.
+
 The `processing module` is a Python module with a single mandatory function:
 
 ```
@@ -236,6 +238,7 @@ Options:
 Stream2segment can also visualize processed (or raw) data and meta-data in a GUI (remotely as web portal or locally in the web browser) with any kind of user-implemented plots. The visualization subroutine is somehow related to the processing, as in many cases a user might want to use it to debug or inspect the processing results. Therefore, the GUI can be opened via the relative command (see below for details) with the same arguments used for processing.
 
 In this case, `processing module` will define the the plots to be visualized via a decorator `@gui.plot` attachable to any user-defined function, and an optional pre-processing function via the decorator `@gui.preprocess`. Both functions share the same signature of the `main` function defined above and should return data displayable as plot (e.g., numeric arrays).
+
 The `processing config` will define several parameters which will customize the GUI: e.g., define the segment's signal and noise windows, or the labels (displayed via check boxes) for annotating segments in the framework of supervised machine learning applications, or to simply assign categories which will be saved to the database and can be then selected to process segments subsets).
 
 <details>
@@ -266,7 +269,7 @@ Options:
 
 ## Utilities
 
-Finally, stream2segment implements several utilities which are detailed below. The name of these utilities might be renamed or increased in future version, for safety always type `s2s utils --help` for details).
+Finally, stream2segment implements several utilities whose commands are detailed below.
 
 <details>
 <summary>Command details</summary>
