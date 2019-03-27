@@ -12,6 +12,15 @@ All configuration files are in YAML syntax, a human-readable data serialization 
 
 Stream2segment is a command line application invokable by opening a terminal and typing `s2s` or `stream2segment` followed by a specific command representing a specific tasks (`s2s download`, `s2s process` and so on). The list of available commands are described below.
 
+Before running any command below, if you installed the program in a Python virtual environment (*hopefully you did*), remember to **activate the virtual environment first**. For instance, if the virtual environment is installed inside the package folder, move (`cd` on a terminal) to the stream2segment folder and type:
+```
+source env/bin/activate
+```
+
+<sub>When you're finished, type `deactivate` on the terminal to deactivate the current pythoin virtual environment and return to the global system defined Python</sub>
+
+
+
 ## Initializing
 
 <details>
