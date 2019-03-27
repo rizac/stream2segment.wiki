@@ -1,5 +1,3 @@
-# Stream2segment
-
 Stream2segment is a program to download, process and visualize event-based seismic waveform data (segments). It is particularly dedicated and optimized to the task of managing huge amounts of relatively short segments. 
 
 Stream2segment is based on template files. Hereafter, we will refer to:
