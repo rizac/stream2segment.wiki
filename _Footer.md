@@ -1,7 +1,7 @@
 This program is released under the GNU GENERAL PUBLIC LICENSE Version 3
 
-The software has been published as:
+## Citations:
 
-Zaccarelli, Riccardo (2018): Stream2segment: a tool to download, process and visualize event-based seismic waveform data. V. 2.7.3. GFZ Data Services.
+- **Research article**: Riccardo Zaccarelli, Dino Bindi, Angelo Strollo, Javier Quinteros and Fabrice Cotton. Stream2segment: an open source tool for downloading, processing and visualizing massive event-based seismic waveform datasets. *Seismological Research Letters* (2019) [submitted]
 
-http://doi.org/10.5880/GFZ.2.4.2019.002
+- **Software**: Zaccarelli, Riccardo (2018): Stream2segment: a tool to download, process and visualize event-based seismic waveform data. V. 2.7.3. GFZ Data Services. http://doi.org/10.5880/GFZ.2.4.2019.002
