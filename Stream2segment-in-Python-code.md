@@ -4,15 +4,16 @@ Please have a look to the directory 'jupyter' in the main stream2segment directo
 for few other examples that you can load in your Jupyter notebook
 
 ```python
-# DATABASE PATH
+# Create the database path.
 import os
-# Use the database path in 'jupyter folder' (test database with only 2 segments)
-# change the db path to your needs .If using postgres, you do not need
-# the two lines below:
+# In the example below we will use the sqlite database related to a
+# file in 'jupyter folder' (test database with only 2 segments)
+# The dbpath is then built inserting 'sqlite:///' before the file path.
+# If using postgres, the db path is a simple string denoting the
+# database address and not a file path.
 dbpath = os.path.abspath(os.path.join(os.getcwd(), 'db.sqlite'))
 assert os.path.isfile(dbpath)
 dbpath = 'sqlite:///' + dbpath
-print ('Database path is: %s' % dbpath)
 
 # Create the Database session (SQLALchemy session):
 from stream2segment.process.db import get_session
@@ -20,9 +21,6 @@ session=get_session(dbpath)
 # TEST: query all segments and count them (uncomment only if you want to check):
 # print("%d segments on the database" % session.query(Segment).count())
 ```
-
-Database path is: /Users/gfz/projects/sources/python/stream2segment/jupyter/db.sqlite
-
 
 
 ```python
