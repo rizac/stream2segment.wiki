@@ -1,7 +1,7 @@
-Here are few examples on how to access the database in your Python code or
+Here are few examples on how to access the database in your Python code and/or
 Jupyter Notebook.
 Please have a look to the directory 'jupyter' in the main stream2segment directory
-for few other examples to load in your Jupyter notebook in case
+for few other examples that you can load in your Jupyter notebook
 
 ```python
 # DATABASE PATH
@@ -21,7 +21,7 @@ session=get_session(dbpath)
 # print("%d segments on the database" % session.query(Segment).count())
 ```
 
-    Database path is: /Users/gfz/projects/sources/python/stream2segment/jupyter/db.sqlite
+Database path is: /Users/gfz/projects/sources/python/stream2segment/jupyter/db.sqlite
 
 
 
@@ -60,6 +60,9 @@ session.close()
 
 ```
 
+<details>
+<summary>See output</summary>
+
     Segment
      columns (17 of 17 loaded):
       id: 1
@@ -113,7 +116,7 @@ session.close()
       classes
       datacenter
       download
-
+</details>
 
 ```python
 # Example 2: Iterate over all segments with lazy load
@@ -132,6 +135,9 @@ for segment in query.options(load_only(Segment.id)):
 session.close()
 ```
 
+<details>
+<summary>See output</summary>
+
     Segment
      columns (1 of 17 loaded):
       id: 1
@@ -186,7 +192,7 @@ session.close()
       datacenter
       download
     
-
+</details>
 
 
 ```python
@@ -205,115 +211,118 @@ for segment in query:
 session.close()
 ```
 
-    Segment
-     columns (17 of 17 loaded):
-      id: 1
-      event_id: 1
-      channel_id: 2
-      datacenter_id: 1
-      data_seed_id: GE.RUE..BHZ
-      event_distance_deg: 88.40960422432707
-      data: b'808468D RUE    BHZGE\x07\xe1\x00\xfb\x05\x00\x00\x00\x13V ... (showing first 30 characters only)'
-      download_code: 200
-      start_time: 2017-09-08T05:00:00.495000
-      arrival_time: 2017-09-08T05:02:05.252870
-      end_time: 2017-09-08T05:04:12.245000
-      sample_rate: 20.0
-      maxgap_numsamples: 0.0
-      download_id: 2
-      request_start: 2017-09-08T05:00:05
-      request_end: 2017-09-08T05:04:05
-      queryauth: False
-     relationships (0 of 6 loaded):
-      event
-      channel
-      station
-      classes
-      datacenter
-      download
-    
-    Segment
-     columns (17 of 17 loaded):
-      id: 1
-      event_id: 1
-      channel_id: 2
-      datacenter_id: 1
-      data_seed_id: GE.RUE..BHZ
-      event_distance_deg: 88.40960422432707
-      data: b'808468D RUE    BHZGE\x07\xe1\x00\xfb\x05\x00\x00\x00\x13V ... (showing first 30 characters only)'
-      download_code: 200
-      start_time: 2017-09-08T05:00:00.495000
-      arrival_time: 2017-09-08T05:02:05.252870
-      end_time: 2017-09-08T05:04:12.245000
-      sample_rate: 20.0
-      maxgap_numsamples: 0.0
-      download_id: 2
-      request_start: 2017-09-08T05:00:05
-      request_end: 2017-09-08T05:04:05
-      queryauth: False
-     relationships (1 of 6 loaded):
-      event
-      channel
-      station: `Station` object
-      classes
-      datacenter
-      download
-    
-    Segment
-     columns (17 of 17 loaded):
-      id: 2
-      event_id: 1
-      channel_id: 1
-      datacenter_id: 1
-      data_seed_id: GE.MTE..BHZ
-      event_distance_deg: 77.53363626270473
-      data: b'609801D MTE    BHZGE\x07\xe1\x00\xfb\x04:1\x00\x03\xb6 ... (showing first 30 characters only)'
-      download_code: 200
-      start_time: 2017-09-08T04:58:49.095000
-      arrival_time: 2017-09-08T05:01:09.111579
-      end_time: 2017-09-08T05:03:10.345000
-      sample_rate: 20.0
-      maxgap_numsamples: 0.0
-      download_id: 2
-      request_start: 2017-09-08T04:59:09
-      request_end: 2017-09-08T05:03:09
-      queryauth: False
-     relationships (0 of 6 loaded):
-      event
-      channel
-      station
-      classes
-      datacenter
-      download
-    
-    Segment
-     columns (17 of 17 loaded):
-      id: 2
-      event_id: 1
-      channel_id: 1
-      datacenter_id: 1
-      data_seed_id: GE.MTE..BHZ
-      event_distance_deg: 77.53363626270473
-      data: b'609801D MTE    BHZGE\x07\xe1\x00\xfb\x04:1\x00\x03\xb6 ... (showing first 30 characters only)'
-      download_code: 200
-      start_time: 2017-09-08T04:58:49.095000
-      arrival_time: 2017-09-08T05:01:09.111579
-      end_time: 2017-09-08T05:03:10.345000
-      sample_rate: 20.0
-      maxgap_numsamples: 0.0
-      download_id: 2
-      request_start: 2017-09-08T04:59:09
-      request_end: 2017-09-08T05:03:09
-      queryauth: False
-     relationships (1 of 6 loaded):
-      event
-      channel
-      station: `Station` object
-      classes
-      datacenter
-      download
-    
+<details>
+<summary>See output</summary>
 
+    Segment
+     columns (17 of 17 loaded):
+      id: 1
+      event_id: 1
+      channel_id: 2
+      datacenter_id: 1
+      data_seed_id: GE.RUE..BHZ
+      event_distance_deg: 88.40960422432707
+      data: b'808468D RUE    BHZGE\x07\xe1\x00\xfb\x05\x00\x00\x00\x13V ... (showing first 30 characters only)'
+      download_code: 200
+      start_time: 2017-09-08T05:00:00.495000
+      arrival_time: 2017-09-08T05:02:05.252870
+      end_time: 2017-09-08T05:04:12.245000
+      sample_rate: 20.0
+      maxgap_numsamples: 0.0
+      download_id: 2
+      request_start: 2017-09-08T05:00:05
+      request_end: 2017-09-08T05:04:05
+      queryauth: False
+     relationships (0 of 6 loaded):
+      event
+      channel
+      station
+      classes
+      datacenter
+      download
+    
+    Segment
+     columns (17 of 17 loaded):
+      id: 1
+      event_id: 1
+      channel_id: 2
+      datacenter_id: 1
+      data_seed_id: GE.RUE..BHZ
+      event_distance_deg: 88.40960422432707
+      data: b'808468D RUE    BHZGE\x07\xe1\x00\xfb\x05\x00\x00\x00\x13V ... (showing first 30 characters only)'
+      download_code: 200
+      start_time: 2017-09-08T05:00:00.495000
+      arrival_time: 2017-09-08T05:02:05.252870
+      end_time: 2017-09-08T05:04:12.245000
+      sample_rate: 20.0
+      maxgap_numsamples: 0.0
+      download_id: 2
+      request_start: 2017-09-08T05:00:05
+      request_end: 2017-09-08T05:04:05
+      queryauth: False
+     relationships (1 of 6 loaded):
+      event
+      channel
+      station: `Station` object
+      classes
+      datacenter
+      download
+    
+    Segment
+     columns (17 of 17 loaded):
+      id: 2
+      event_id: 1
+      channel_id: 1
+      datacenter_id: 1
+      data_seed_id: GE.MTE..BHZ
+      event_distance_deg: 77.53363626270473
+      data: b'609801D MTE    BHZGE\x07\xe1\x00\xfb\x04:1\x00\x03\xb6 ... (showing first 30 characters only)'
+      download_code: 200
+      start_time: 2017-09-08T04:58:49.095000
+      arrival_time: 2017-09-08T05:01:09.111579
+      end_time: 2017-09-08T05:03:10.345000
+      sample_rate: 20.0
+      maxgap_numsamples: 0.0
+      download_id: 2
+      request_start: 2017-09-08T04:59:09
+      request_end: 2017-09-08T05:03:09
+      queryauth: False
+     relationships (0 of 6 loaded):
+      event
+      channel
+      station
+      classes
+      datacenter
+      download
+    
+    Segment
+     columns (17 of 17 loaded):
+      id: 2
+      event_id: 1
+      channel_id: 1
+      datacenter_id: 1
+      data_seed_id: GE.MTE..BHZ
+      event_distance_deg: 77.53363626270473
+      data: b'609801D MTE    BHZGE\x07\xe1\x00\xfb\x04:1\x00\x03\xb6 ... (showing first 30 characters only)'
+      download_code: 200
+      start_time: 2017-09-08T04:58:49.095000
+      arrival_time: 2017-09-08T05:01:09.111579
+      end_time: 2017-09-08T05:03:10.345000
+      sample_rate: 20.0
+      maxgap_numsamples: 0.0
+      download_id: 2
+      request_start: 2017-09-08T04:59:09
+      request_end: 2017-09-08T05:03:09
+      queryauth: False
+     relationships (1 of 6 loaded):
+      event
+      channel
+      station: `Station` object
+      classes
+      datacenter
+      download
+    
+</details>
 
 
 ```python
@@ -341,10 +350,14 @@ for segment in query:
 session.close()
 ```
 
+<details>
+<summary>See output</summary>
+
     Stream data (first 3 points):[196 211  94]
     Stream data PERMANENTLY MODIFIED (first 3 points):[5.82973528e-07 5.26137453e-07 5.78937133e-07]
     Stream data NOT MODIFIED (first 3 points):[5.82973528e-07 5.26137453e-07 5.78937133e-07]
 
+</details>
 
 
 ```python
