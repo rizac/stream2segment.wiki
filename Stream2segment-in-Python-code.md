@@ -359,47 +359,51 @@ session.close()
 
 
 ```python
-# Segment attributes (db columns) which are accessible during processing or can be used in 'segment_select':
+# Segment selection tutorial
 
-# NOTE ABOVE: The parameter 'segment_select' defines what segments to be processed or
-# visualized. If this argument is missing, all segments will be processed or
-# (from within the GUI) visualized. The selection is made via the list-like argument:
+# The parameter 'segment_select' (the name is just a convention, use whatever you want) defines what segments to be processed or
+# visualized. It must be a dict (if empty, all segments will be processed) of this form:
 #
-# segment_select:
-#   <att>: "<expression>"
-#   <att>: "<expression>"
+# segment_select = {
+#   "<att>": "<expression>"
+#   "<att>": "<expression>"
 #   ...
+# }
 #
 # where each <att> is a segment attribute and <expression> is a simplified SQL-select string
 # expression. Example:
 #
 # 1. To select and work on segments with downloaded data (at least one byte of data):
-# segment_select:
-#   has_data: "true"
+# segment_select = {
+#   "has_data": "true"
+# }
 #
 # 2. To select and work on segments of stations activated in 2017 only:
-# segment_select:
-#   station.start_time: "[2017-01-01, 2018-01-01T00:00:00)"
+# segment_select = {
+#   "station.start_time": "[2017-01-01, 2018-01-01T00:00:00)"
+# }
 # (brackets denote intervals. Square brackets include end-points, round brackets exclude endpoints)
 #
 # 3. To select segments from specified ids, e.g. 1, 4, 342, 67 (e.g., ids which raised errors during
 # a previous run and whose id where logged might need inspection in the GUI):
 # segment_select:
-#   id: "1 4 342 67"
+#   "id": "1 4 342 67"
 #
 # 4. To select segments whose event magnitude is greater than 4.2:
-# segment_select:
-#   event.magnitude: ">4.2"
+# segment_select = {
+#   "event.magnitude": ">4.2"
+# }
 # (the same way work the operators: =, >=, <=, <, !=)
 #
 # 5. To select segments with a particular channel sensor description:
-# segment_select:
-#   channel.sensor_description: "'GURALP CMG-40T-30S'"
+# segment_select = {
+#   "channel.sensor_description": "'GURALP CMG-40T-30S'"
+# }
 # (note: for attributes with str values and spaces, we need to quote twice, as otherwise
 # "GURALP CMG-40T-30S" would match 'GURALP' and 'CMG-40T-30S', but not the whole string.
 # See attribute types below)
 #
-# The list of segment attribute names and types is:
+# The full list of segment attribute names and types is:
 #
 # ============================= ================================================
 # attribute                     python type and description (if any)
