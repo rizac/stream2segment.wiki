@@ -290,21 +290,20 @@ Finally, stream2segment implements several utilities whose commands are detailed
 <summary>Command details</summary>
 
 ```
-s2s utils [OPTIONS] COMMAND [ARGS]...
+Usage: s2s utils [OPTIONS] COMMAND [ARGS]...
 
 Options:
   --help  Show this message and exit.
 
 Commands:
-  dreport   Returns download information for inspection in either plain text
-            or html format. For details, type s2s utils dreport --help
+  ddrop     Drops (deletes) download executions and all associated segments
+  dreport   Returns download information for inspection
   dstats    Produces download summary statistics in either plain text or html
-            format. For details, type s2s utils dstats --help
+            format
   mathinfo  Prints on screen quick help on stream2segment built-in math
-            functions. For details, type s2s utils mathinfo --help
+            functions
   ttcreate  Creates a travel time table for computing travel times (via linear
             or cubic interpolation, or nearest point) in a *much* faster way
-            than using obspy routines directly for large number of points.
-            For details, type s2s utils ttcreate --help
+            than using obspy routines directly for large number of points
 ```
 </details>
