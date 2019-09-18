@@ -1,7 +1,6 @@
 Here are few examples on how to access the database in your Python code and/or
 Jupyter Notebook.
-Please have a look to the directory 'jupyter' in the main stream2segment directory
-for few other examples that you can load in your Jupyter notebook
+(Code copied from the file 'jupyter.example.ipynb' available in the directory created via 's2s init')
 
 ```python
 # Create the database path.
@@ -11,7 +10,7 @@ import os
 # The dbpath is then built inserting 'sqlite:///' before the file path.
 # If using postgres, the db path is a simple string denoting the
 # database address and not a file path.
-dbpath = os.path.abspath(os.path.join(os.getcwd(), 'db.sqlite'))
+dbpath = os.path.abspath(os.path.join(os.getcwd(), 'jupyter.example.db'))
 assert os.path.isfile(dbpath)
 dbpath = 'sqlite:///' + dbpath
 
