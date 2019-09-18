@@ -1,6 +1,5 @@
 Here are few examples on how to access the database in your Python code and/or
-Jupyter Notebook.
-(Code copied from the file 'jupyter.example.ipynb' available in the directory created via 's2s init')
+Jupyter Notebook. The code snippet below is copied from the file 'jupyter.example.ipynb' available in the directory created via `s2s init`.
 
 ```python
 # Create the database path.
