@@ -1,5 +1,6 @@
 Here are few examples on how to access the database in your Python code and/or
 Jupyter Notebook. The code snippet below is copied from the file 'jupyter.example.ipynb' available in the directory created via `s2s init`.
+For a list of all attributes of a Segment, which also make the segments selection so powerful and unique, see [Segment attribute list section](#segment-attributes-list)
 
 ```python
 # Create the database path.
@@ -355,225 +356,175 @@ session.close()
 
 </details>
 
+## Segment attributes list
 
-```python
-# Segment selection tutorial
+Regardless of whether you are using the program from the terminal or from within a Notebook, each segment has a list of attributes which does not only make segment data and metadata very easily accessible in the user's code, but also makes the selection of suitable segments incredibly unique, powerful and easy to use. In a Notebook, the selection of segments can be provided with simple dict (see 'segment_select' above) of this form:
+```
+segment_select = {
+  "<att>": "<expression>"
+  "<att>": "<expression>"
+  ...
+}
+```
+where each <att> is a segment attribute and <expression> is a simplified SQL-select string
+expression. Example:
 
-# The parameter 'segment_select' (the name is just a convention, use whatever you want) defines what segments to be processed or
-# visualized. It must be a dict (if empty, all segments will be processed) of this form:
-#
-# segment_select = {
-#   "<att>": "<expression>"
-#   "<att>": "<expression>"
-#   ...
-# }
-#
-# where each <att> is a segment attribute and <expression> is a simplified SQL-select string
-# expression. Example:
-#
-# 1. To select and work on segments with downloaded data (at least one byte of data):
-# segment_select = {
-#   "has_data": "true"
-# }
-#
-# 2. To select and work on segments of stations activated in 2017 only:
-# segment_select = {
-#   "station.start_time": "[2017-01-01, 2018-01-01T00:00:00)"
-# }
-# (brackets denote intervals. Square brackets include end-points, round brackets exclude endpoints)
-#
-# 3. To select segments from specified ids, e.g. 1, 4, 342, 67 (e.g., ids which raised errors during
-# a previous run and whose id where logged might need inspection in the GUI):
-# segment_select:
-#   "id": "1 4 342 67"
-#
-# 4. To select segments whose event magnitude is greater than 4.2:
-# segment_select = {
-#   "event.magnitude": ">4.2"
-# }
-# (the same way work the operators: =, >=, <=, <, !=)
-#
-# 5. To select segments with a particular channel sensor description:
-# segment_select = {
-#   "channel.sensor_description": "'GURALP CMG-40T-30S'"
-# }
-# (note: for attributes with str values and spaces, we need to quote twice, as otherwise
-# "GURALP CMG-40T-30S" would match 'GURALP' and 'CMG-40T-30S', but not the whole string.
-# See attribute types below)
-#
-# The full list of segment attribute names and types is:
-#
-# ============================= ================================================
-# attribute                     python type and description (if any)
-# ============================= ================================================
-# id                            int: segment (unique) db id
-# event_distance_deg            float: distance between the segment's station and
-#                               the event, in degrees
-# event_distance_km             float: distance between the segment's station and
-#                               the event, in km, assuming a perfectly spherical earth
-#                               with a radius of 6371 km
-# start_time                    datetime.datetime: the waveform data start time
-# arrival_time                  datetime.datetime
-# end_time                      datetime.datetime: the waveform data end time
-# request_start                 datetime.datetime: the requested start time of the data
-# request_end                   datetime.datetime: the requested end time of the data
-# duration_sec                  float: the waveform data duration, in seconds
-# missing_data_sec              float: the number of seconds of missing data, with respect
-#                               to the request time window. E.g. if we requested 5
-#                               minutes of data and we got 4 minutes, then
-#                               missing_data_sec=60; if we got 6 minutes, then
-#                               missing_data_sec=-60. This attribute is particularly
-#                               useful in the config to select only well formed data and
-#                               speed up the processing, e.g.: missing_data_sec: '< 120'
-# missing_data_ratio            float: the portion of missing data, with respect
-#                               to the request time window. E.g. if we requested 5
-#                               minutes of data and we got 4 minutes, then
-#                               missing_data_ratio=0.2 (20%); if we got 6 minutes, then
-#                               missing_data_ratio=-0.2. This attribute is particularly
-#                               useful in the config to select only well formed data and
-#                               speed up the processing, e.g.: missing_data_ratio: '< 0.5'
-# sample_rate                   float: the waveform data sample rate.
-#                               It might differ from the segment channel's sample_rate
-# has_data                      boolean: tells if the segment has data saved (at least
-#                               one byte of data). This attribute useful in the config to
-#                               select only well formed data and speed up the processing,
-#                               e.g. has_data: 'true'.
-# download_code                 int: the download code (for experienced users). As for
-#                               any HTTP status code,
-#                               values between 200 and 399 denote a successful download
-#                               (this does not tell anything about the segment's data,
-#                               which might be empty anyway. See 'segment.has_data'.
-#                               Conversely, a download error assures no data has been
-#                               saved), whereas
-#                               values >=400 and < 500 denote client errors and
-#                               values >=500 server errors.
-#                               Moreover,
-#                               -1 indicates a general download error - e.g. no Internet
-#                               connection,
-#                               -2 a successful download with corrupted waveform data,
-#                               -200 a successful download where some waveform data chunks
-#                               (miniSeed records) have been discarded because completely
-#                               outside the requested time span,
-#                               -204 a successful download where no data has been saved
-#                               because all chunks were completely outside the requested
-#                               time span, and finally:
-#                               None denotes a successful download where no data has been
-#                               saved because the given segment wasn't found in the
-#                               server response (note: this latter case is NOT the case
-#                               when the server returns no data with an appropriate
-#                               'No Content' message with download_code=204)
-# maxgap_numsamples             float: the maximum gap found in the waveform data, in
-#                               number of points. This attribute is particularly useful
-#                               in the config to select only well formed data and speed
-#                               up the processing.
-#                               If this attribute is zero, the segment has no
-#                               gaps/overlaps, if >=1 the segment has gaps, if <=-1,
-#                               the segment has overlaps.
-#                               Values in (-1, 1) are difficult to interpret: as this
-#                               number is the ratio between
-#                               the waveform data's max gap/overlap and its sampling
-#                               period (both in seconds), a rule of thumb is to
-#                               consider a segment with gaps/overlaps when this
-#                               attribute's absolute value exceeds 0.5, e.g. you can
-#                               discard segments with gaps overlaps by inputting in the
-#                               config "maxgap_numsamples:  '[-0.5, 0.5]'" and, if you
-#                               absolutely want no segment with gaps/overlaps,
-#                               perform a further check in the processing via
-#                               `len(segment.stream())` (zero if no gaps/overlaps) or
-#                               `segment.stream().get_gaps()` (see obspy doc)
-# data_seed_id                  str: the seed identifier in the typical format
-#                               [Network.Station.Location.Channel] stored in the
-#                               segment's data. It might be null if the data is empty
-#                               or null (e.g., because of a download error).
-#                               See also 'segment.seed_id'
-# seed_id                       str: the seed identifier in the typical format
-#                               [Network.Station.Location.Channel]: it is the same as
-#                               'segment.data_seed_id' if the latter is not null,
-#                               otherwise it is fetched from the segment's metadata
-#                               (in this case, the operation might more time consuming)
-# has_class                     boolean: tells if the segment has (at least one) class
-#                               assigned
-# data                          bytes: the waveform (raw) data. You don't generally need
-#                               to access this attribute which is also time-consuming
-#                               to fetch. Used by `segment.stream()`
-# ----------------------------- ------------------------------------------------
-# event                         object (attributes below)
-# event.id                      int
-# event.event_id                str: the id returned by the web service
-# event.time                    datetime.datetime
-# event.latitude                float
-# event.longitude               float
-# event.depth_km                float
-# event.author                  str
-# event.catalog                 str
-# event.contributor             str
-# event.contributor_id          str
-# event.mag_type                str
-# event.magnitude               float
-# event.mag_author              str
-# event.event_location_name     str
-# ----------------------------- ------------------------------------------------
-# channel                       object (attributes below)
-# channel.id                    int
-# channel.location              str
-# channel.channel               str
-# channel.depth                 float
-# channel.azimuth               float
-# channel.dip                   float
-# channel.sensor_description    str
-# channel.scale                 float
-# channel.scale_freq            float
-# channel.scale_units           str
-# channel.sample_rate           float
-# channel.band_code             str: the first letter of channel.channel
-# channel.instrument_code       str: the second letter of channel.channel
-# channel.orientation_code      str: the third letter of channel.channel
-# channel.station               object: same as segment.station (see below)
-# ----------------------------- ------------------------------------------------
-# station                       object (attributes below)
-# station.id                    int
-# station.network               str
-# station.station               str
-# station.latitude              float
-# station.longitude             float
-# station.elevation             float
-# station.site_name             str
-# station.start_time            datetime.datetime
-# station.end_time              datetime.datetime
-# station.inventory_xml         bytes. The station inventory (raw) data. You don't
-#                               generally need to access this attribute which is also
-#                               time-consuming to fetch. Used by `segment.inventory()`
-# station.has_inventory         boolean: tells if the segment's station inventory has
-#                               data saved (at least one byte of data).
-#                               This attribute useful in the config to select only
-#                               segments with inventory downloaded and speed up the
-#                               processing,
-#                               e.g. has_inventory: 'true'.
-# station.datacenter            object (same as segment.datacenter, see below)
-# ----------------------------- ------------------------------------------------
-# datacenter                    object (attributes below)
-# datacenter.id                 int
-# datacenter.station_url        str
-# datacenter.dataselect_url     str
-# datacenter.organization_name  str
-# ----------------------------- ------------------------------------------------
-# download                      object (attributes below): the download execution
-# download.id                   int
-# download.run_time             datetime.datetime
-# download.log                  str: The log text of the segment's download execution.
-#                               You don't generally need to access this
-#                               attribute which is also time-consuming to fetch.
-#                               Useful for advanced debugging / inspection
-# download.warnings             int
-# download.errors               int
-# download.config               str
-# download.program_version      str
-# ----------------------------- ------------------------------------------------
-# classes.id                    int: the id(s) of the classes assigned to the segment
-# classes.label                 int: the label(s) of the classes assigned to the segment
-# classes.description           int: the description(s) of the classes assigned to the
-#                               segment
-# ============================= ================================================
-#
+1. To select and work on segments with downloaded data (at least one byte of data):
+segment_select:
+  "has_data": "true"
 
+2. To select and work on segments of stations activated in 2017 only:
+segment_select:
+  "station.start_time": "[2017-01-01, 2018-01-01T00:00:00)"
+(brackets denote intervals. Square brackets include end-points, round brackets exclude endpoints)
+
+3. To select segments from specified ids, e.g. 1, 4, 342, 67 (e.g., ids which raised errors during
+a previous run and whose id where logged might need inspection in the GUI):
+segment_select:
+  "id": "1 4 342 67"
+
+4. To select segments whose event magnitude is greater than 4.2:
+segment_select:
+  "event.magnitude": ">4.2"
+(the same way work the operators: =, >=, <=, <, !=)
+
+5. To select segments with a particular channel sensor description:
+segment_select:
+  "channel.sensor_description": "'GURALP CMG-40T-30S'"
+(note: for attributes with str values and spaces, we need to quote twice, as otherwise
+"GURALP CMG-40T-30S" would match 'GURALP' and 'CMG-40T-30S', but not the whole string.
+See attribute types below)
+
+The list of segment attribute names and types is:
+
+```
+===================================== ==============================================================
+Segment attribute                     Python type and (optional) description
+===================================== ==============================================================
+segment.id                            int: segment (unique) db id
+segment.event_distance_deg            float: distance between the segment's station and
+                                      the event, in degrees
+segment.event_distance_km             float: distance between the segment's station and
+                                      the event, in km, assuming a perfectly spherical earth
+                                      with a radius of 6371 km
+segment.start_time                    datetime.datetime: the waveform data start time
+segment.arrival_time                  datetime.datetime: the station's arrival time of the waveform.
+                                      Value between 'start_time' and 'end_time'
+segment.end_time                      datetime.datetime: the waveform data end time
+segment.request_start                 datetime.datetime: the requested start time of the data
+segment.request_end                   datetime.datetime: the requested end time of the data
+segment.duration_sec                  float: the waveform data duration, in seconds
+segment.missing_data_sec              float: the number of seconds of missing data, with respect
+                                      to the requested time window. It might also be negative
+                                      (more data received than requested). This parameter is useful
+                                      when selecting segments: e.g., if we requested 5
+                                      minutes of data and we want to process segments with at
+                                      least 4 minutes of downloaded data, then:
+                                      missing_data_sec: '< 60'
+segment.missing_data_ratio            float: the portion of missing data, with respect
+                                      to the request time window. It might also be negative
+                                      (more data received than requested). This parameter is useful
+                                      when selecting segments: e.g., if you want to process
+                                      segments whose real time window is at least 90% of the
+                                      requested one, then: missing_data_ratio: '< 0.1'
+segment.sample_rate                   float: the waveform data sample rate.
+                                      It might differ from the segment channel's sample_rate
+segment.has_data                      boolean: tells if the segment has data saved (at least
+                                      one byte of data). This parameter is useful when selecting
+                                      segments (in most cases, almost necessary), e.g.:
+                                      has_data: 'true'
+segment.download_code                 int: the code reporting the segment download status. This
+                                      parameter is useful to further refine the segment selection
+                                      skipping beforehand segments with malformed data (code -2):
+                                      has_data: 'true'
+                                      download_code: '!=-2'
+                                      (We omit all other codes because of no interest. For details,
+                                      see Table 2 in https://doi.org/10.1785/0220180314#tb2)
+segment.maxgap_numsamples             float: the maximum gap or overlap found in the waveform data,
+                                      in number of points. If 0, the segment has no gaps/overlaps.
+                                      Otherwise, if >=1: the segment has gaps, if <=-1: the segment
+                                      has overlaps. Values in (-1, 1) are difficult to interpret: a
+                                      rule of thumb is to consider half a point (> 0.5 or <-0.5)
+                                      a gap / overlap.
+                                      This parameter is useful when selecting segments: e.g.,
+                                      to select segments with no gaps/overlaps, then:
+                                      maxgap_numsamples: '(-0.5, 0.5)'
+segment.seed_id                       str: the seed identifier in the typical format
+                                      [Network.Station.Location.Channel]. For segments
+                                      with waveform data, `data_seed_id` (see below) might be
+                                      faster to fetch.
+segment.data_seed_id                  str: same as 'segment.seed_id', but faster because it
+                                      reads the value stored in the waveform data. The drawback
+                                      is that this value is null for segments with no waveform data
+segment.has_class                     boolean: tells if the segment has (at least one) class
+                                      assigned
+segment.data                          bytes: the waveform (raw) bytes data. Used by `segment.stream()`
+------------------------------------- ------------------------------------------------
+segment.event                         object (attributes below)
+segment.event.id                      int
+segment.event.event_id                str: the id returned by the web service or catalog
+segment.event.time                    datetime.datetime
+segment.event.latitude                float
+segment.event.longitude               float
+segment.event.depth_km                float
+segment.event.author                  str
+segment.event.catalog                 str
+segment.event.contributor             str
+segment.event.contributor_id          str
+segment.event.mag_type                str
+segment.event.magnitude               float
+segment.event.mag_author              str
+segment.event.event_location_name     str
+------------------------------------- ------------------------------------------------
+segment.channel                       object (attributes below)
+segment.channel.id                    int
+segment.channel.location              str
+segment.channel.channel               str
+segment.channel.depth                 float
+segment.channel.azimuth               float
+segment.channel.dip                   float
+segment.channel.sensor_description    str
+segment.channel.scale                 float
+segment.channel.scale_freq            float
+segment.channel.scale_units           str
+segment.channel.sample_rate           float
+segment.channel.band_code             str: the first letter of channel.channel
+segment.channel.instrument_code       str: the second letter of channel.channel
+segment.channel.orientation_code      str: the third letter of channel.channel
+segment.channel.station               object: same as segment.station (see below)
+------------------------------------- ------------------------------------------------
+segment.station                       object (attributes below)
+segment.station.id                    int
+segment.station.network               str: the station's network code, e.g. 'AZ'
+segment.station.station               str: the station code, e.g. 'NHZR'
+segment.station.netsta_code           str: the network + station code, concatenated with
+                                      the dot, e.g.: 'AZ.NHZR'
+segment.station.latitude              float
+segment.station.longitude             float
+segment.station.elevation             float
+segment.station.site_name             str
+segment.station.start_time            datetime.datetime
+segment.station.end_time              datetime.datetime
+segment.station.has_inventory         boolean: tells if the segment's station inventory has
+                                      data saved (at least one byte of data).
+                                      This parameter is useful when selecting segments: e.g.,
+                                      to select only segments with inventory downloaded:
+                                      has_inventory: 'true'
+segment.station.datacenter            object (same as segment.datacenter, see below)
+------------------------------------- ------------------------------------------------
+segment.datacenter                    object (attributes below)
+segment.datacenter.id                 int
+segment.datacenter.station_url        str
+segment.datacenter.dataselect_url     str
+segment.datacenter.organization_name  str
+------------------------------------- ------------------------------------------------
+segment.download                      object (attributes below): the download execution
+segment.download.id                   int
+segment.download.run_time             datetime.datetime
+------------------------------------- ------------------------------------------------
+segment.classes.id                    int: the id(s) of the classes assigned to the segment
+segment.classes.label                 int: the label(s) of the classes assigned to the segment
+segment.classes.description           int: the description(s) of the classes assigned to the
+                                      segment
+===================================== ================================================
 ```
