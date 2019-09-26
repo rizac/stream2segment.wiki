@@ -370,27 +370,40 @@ where each <att> is a segment attribute and <expression> is a simplified SQL-sel
 expression. Example:
 
 1. To select and work on segments with downloaded data (at least one byte of data):
-segment_select:
+```
+segment_select = {
   "has_data": "true"
-
+}
+```
 2. To select and work on segments of stations activated in 2017 only:
-segment_select:
+```
+segment_select = {
   "station.start_time": "[2017-01-01, 2018-01-01T00:00:00)"
+}
+```
 (brackets denote intervals. Square brackets include end-points, round brackets exclude endpoints)
 
 3. To select segments from specified ids, e.g. 1, 4, 342, 67 (e.g., ids which raised errors during
 a previous run and whose id where logged might need inspection in the GUI):
-segment_select:
+```
+segment_select = {
   "id": "1 4 342 67"
-
+}
+```
 4. To select segments whose event magnitude is greater than 4.2:
-segment_select:
+```
+segment_select = {
   "event.magnitude": ">4.2"
+}
+```
 (the same way work the operators: =, >=, <=, <, !=)
 
 5. To select segments with a particular channel sensor description:
-segment_select:
+```
+segment_select = {
   "channel.sensor_description": "'GURALP CMG-40T-30S'"
+}
+```
 (note: for attributes with str values and spaces, we need to quote twice, as otherwise
 "GURALP CMG-40T-30S" would match 'GURALP' and 'CMG-40T-30S', but not the whole string.
 See attribute types below)
