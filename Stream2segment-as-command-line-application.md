@@ -174,7 +174,8 @@ Options:
 ```
 </details>
 
-The download routine can be started by editing the parameters of the `download config` and running the relative command. The routine fetches the requested events and then searches for stations and channels available (in case of network error, the data is fetched from the database, if any): the corresponding parameter accepts FDSN compliant URLs or the special words “eida” or “iris”. In the former case, being EIDA a federated organization of data centers, a so-called [Routing Service](https://www.orfeus-eu.org/data/eida/webservices/routing/) is used as in most download tools in order to fetch the URLs of all available data centers and purge potentially duplicated stations returned by more than one data center. The search of channels can be tuned with a parameter controlling the minimum sampling rate and with constraint parameters (network, station, location and channel) which additionally accept the leading character “!” representing exclusion (e.g. “!A*”). Note that a station is internally uniquely identified by the tuple (network code, station code, start time), meaning that the same physical station closed and reopened later is saved as two different station entities in our database. This also allows to handle the relative inventories separately (which might be different). Events, stations and channels are saved to the database: already existing events are not overridden, stations and channels are configurable (by default they are not overridden).
+The download routine can be started by editing the parameters of the `download config` and running the relative command. The routine fetches the requested events and then searches for stations and channels available (in case of network error, the data is fetched from the database, if any): the corresponding parameter accepts FDSN compliant URLs or the special words “eida” or “iris”. In the former case, being EIDA a federated organization of data centers, a so-called [Routing Service](https://www.orfeus-eu.org/data/eida/webservices/routing/) is used as in most download tools in order to fetch the URLs of all available data centers and purge potentially duplicated stations returned by more than one data center. The search of channels can be tuned with a parameter controlling the minimum sampling rate and with constraint parameters (network, station, location and channel) which additionally accept the leading character “!” representing exclusion (e.g. “!A*”). Note that a station is internally uniquely identified by the tuple (network code, station code, start time), meaning that the same physical station closed and re-opened later is saved as two different station entities in our database (this also allows to handle the relative inventories separately, which might be different). When more than one data center (or station web service) returns the exact same station (network code, station code, start time), only the first data center's station is saved, and that data center is queried for the station inventory, if needed. If the inventory is broken, or missing, there is unfortunately no way to force the download from the second data center. This problem should never happen in case of EIDA-only downloads, where a so-called routing service is used to uniquely map a station to its data center.
+Eventually, events, stations and channels are saved to the database: already existing events are not overridden, stations and channels are configurable (by default they are not overridden).
 
 With all the list of events and stations, for each event epicentre the program finds iteratively the nearby stations by means of a circle area whose configurable radius can be constant or magnitude dependent: this results in a list of potential segments to be downloaded. For any of these segments the time at which the segment event reaches the segment’s station (arrival time) is efficiently calculated by interpolation on a regular grid of distance and source depth and pre-computed (by means of obspy functions) travel times. The grid can be created with the command s2s utils ttcreate by setting model name, phases and a maximum error tolerance, or can be configured by supplying the name of one of four pre-computed grids. With the configurable (arrival time dependent) window every information is now available in order to download the waveform data segments from the relative data center URLs. Given the amount of data to fetch compared to station and event requests, this is the more demanding step. Therefore, stream2segment packs together all segments belonging to the same time-window and data center, and queries all segments at once, reducing the number of connections and running each request in a [parallel thread to further optimize blocking IO- operations](http://www.dabeaz.com/GIL/).
 
@@ -190,7 +191,7 @@ s2s process [OPTIONS] [OUTFILE]
 
   Processes downloaded waveform data segments via a custom python file and a configuration file.
 
-  [OUTFILE] (optional): the path of the .csv file where the output of the user-defined processing function
+  [OUTFILE] (optional): the path of the HDF or CSV file where the output of the user-defined processing function
   F will be written to (one row per processed segment); all logging information, errors or warnings will
   be written to the file [OUTFILE].[now].log (where [now] denotes the current utc date-time in iso
   format). If this argument is missing, then the output of F (if any) will be discarded, and all logging
@@ -242,7 +243,7 @@ The `processing module` is a Python module with a single mandatory function:
 def main(segment, config)
 ```
 
-which will define the code to be executed on each selected segment. If the optional `output.csv` argument is provided, the function might return a list or dictionary of values which will be written as row of the CSV file. Nevertheless, there are no restrictions on what can be implemented: the idea of the `processing module` is simply to release the user from all unnecessary burden, and provide the flexibility of RDBMS with no need of SQL knowledge. Everything implemented in the `processing config` is exposed to the user via the `config` argument in the form of a Python dictionary, whereas the `segment` argument is a simple Python object representing the currently processed segment. Its attributes return all sort of segment's data (e.g. `segment.arrival_time`, `segment.max_duration_ratio`, `segment.has_data`) including related database entities (e.g., `segment.event`, `segment.station`) in the form of other Python objects. Also provided are several methods (e.g., `segment.stream()`, `segment.inventory()`) returning objects for working with [ObSpy](https://github.com/obspy/obspy/wiki).
+which will define the code to be executed on each selected segment. If the optional `output_file` argument is provided, the function might return a list or dictionary of values which will be written as row of the CSV/HDF file. Nevertheless, there are no restrictions on what can be implemented: the idea of the `processing module` is simply to release the user from all unnecessary burden, and provide the flexibility of RDBMS with no need of SQL knowledge. Everything implemented in the `processing config` is exposed to the user via the `config` argument in the form of a Python dictionary, whereas the `segment` argument is a simple Python object representing the currently processed segment. Its attributes return all sort of segment's data (e.g. `segment.arrival_time`, `segment.max_duration_ratio`, `segment.has_data`) including related database entities (e.g., `segment.event`, `segment.station`) in the form of other Python objects. Also provided are several methods (e.g., `segment.stream()`, `segment.inventory()`) returning objects for working with [ObSpy](https://github.com/obspy/obspy/wiki).
 
 A documented list of all these properties is provided in all templates generated with [`s2s init`](#Initializing). Stream2segment implements also several math utilities and functions, which can be listed and printed on the screen via the command [`s2s utils mathinfo`](#Utilities). All functions are a complement to the rich set of utilities of the ObsPy library (installed with the package). The user can also execute the whole process subroutine into several Python sub-processes to fully leverage multiple processors on a given machine.
 
@@ -277,10 +278,16 @@ Options:
 
 Stream2segment can also visualize processed (or raw) data and meta-data in a GUI (remotely as web portal or locally in the web browser) with any kind of user-implemented plots. The visualization subroutine is somehow related to the processing, as in many cases a user might want to use it to debug or inspect the processing results. Therefore, the GUI can be opened via the relative command (see below for details) with the same arguments used for processing.
 
+***
+
+![The GUI](https://geofon.gfz-potsdam.de/software/stream2segment/processgui.png)
+The GUI (image linked from https://geofon.gfz-potsdam.de/software/stream2segment/)
+
+***
+
 In this case, `processing module` will define the the plots to be visualized via a decorator `@gui.plot` attachable to any user-defined function, and an optional pre-processing function via the decorator `@gui.preprocess`. Both functions share the same signature of the `main` function defined above and should return data displayable as a plot (e.g., numeric arrays).
 
 The `processing config` will define several parameters which will customize the GUI: e.g., define the segment's signal and noise windows, or the labels (displayed via check boxes) for annotating segments in the framework of supervised machine learning applications, or to simply assign categories which will be saved to the database and can be then selected to process segments subsets).
-
 
 ## Utilities
 
@@ -307,3 +314,10 @@ Commands:
             than using obspy routines directly for large number of points
 ```
 </details>
+
+***
+
+![The GUI of the dstats command](https://geofon.gfz-potsdam.de/software/stream2segment/s2s_dinfogui.png)
+The GUI of the `dstats` command in html format (image linked from https://geofon.gfz-potsdam.de/software/stream2segment/)
+
+***
