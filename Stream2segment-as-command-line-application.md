@@ -213,7 +213,7 @@ Even more important in this stage is a detailed tracking of the download results
 ## Processing
 
 ```console
-(env) user@sec48:s2s$ s2s process -p /Users/s2s/configs/process.py -c /Users/s2s/configs/process.yaml -d /Users/s2s/configs/sownload.yaml -mp /Users/s2s/output.hdf
+(env) user@sec48:s2s$ s2s process -p /Users/s2s/configs/process.py -c /Users/s2s/configs/process.yaml -d /Users/s2s/configs/download.yaml -mp /Users/s2s/output.hdf
 ╔════════════════════════════════════════════════════════════════════╗
 ║ Input database:      postgresql://user:***@host/db_name            ║
 ║ Processing function: /Users/s2s/configs/process.py:main            ║
