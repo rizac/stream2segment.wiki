@@ -64,7 +64,7 @@ STEP 5 of 7: 127569 segments found. Checking already downloaded segments
 STEP 6 of 7: Downloading 127569 segments (open data only) and saving to db
  ●●●●○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○  12%  07:17:04
 ```
-Terminal window excerpt of the download routine
+Terminal window excerpt of the download routine (command `s2s download`)
 
 ***
 
@@ -226,7 +226,7 @@ Fetching segments to process (please wait)
 
  ●●○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○   2%  18:40:43
 ```
-Terminal window excerpt of the processing routine
+Terminal window excerpt of the processing routine (command `s2s process`)
 ***
 
 
