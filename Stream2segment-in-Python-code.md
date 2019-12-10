@@ -410,7 +410,7 @@ See attribute types below)
 
 The list of segment attribute names and types is:
 
-```
+```console
 ===================================== ==============================================================
 Segment attribute                     Python type and (optional) description
 ===================================== ==============================================================
