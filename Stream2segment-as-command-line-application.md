@@ -317,7 +317,7 @@ Commands:
 
 ***
 
-![The GUI of the dstats command](https://geofon.gfz-potsdam.de/software/stream2segment/s2s_dinfogui.png)
-The GUI of the `dstats` command in html format (image linked from https://geofon.gfz-potsdam.de/software/stream2segment/)
+![The dynamic HTML page produced with the dstats command](https://geofon.gfz-potsdam.de/software/stream2segment/s2s_dinfogui.png)
+The dynamic HTML page produced with the `dstats` command (image linked from https://geofon.gfz-potsdam.de/software/stream2segment/)
 
 ***
