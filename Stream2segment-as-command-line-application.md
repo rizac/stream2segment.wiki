@@ -39,6 +39,35 @@ The initial step is to create in a specified directory the template files. The s
 
 ## Downloading
 
+```console
+(env) user@sec48:s2s$ s2s download -c /Users/stream2segment/configs/download.yaml -d postgresql://postgres:password@host/db_name
+
+STEP 1 of 7: Fetching events
+Db table 'web_services': 1 new row inserted (no sql error)
+Request seems to be too large, splitting into sub-requests
+ ●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●● 100%
+Db table 'events': 1212 new rows inserted (no sql error)
+
+STEP 2 of 7: Fetching data-centers
+Db table 'data_centers': 1 new row inserted (no sql error)
+
+STEP 3 of 7: Fetching stations and channels from 1 data-center
+ ●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●● 100%
+Db table 'stations': 20 new rows inserted (no sql error)
+Db table 'channels': 117 new rows inserted (no sql error)
+
+STEP 4 of 7: Selecting stations within search area from 1212 events
+ ●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●● 100%
+
+STEP 5 of 7: 127569 segments found. Checking already downloaded segments
+
+STEP 6 of 7: Downloading 127569 segments (open data only) and saving to db
+ ●●●●○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○  12%  07:17:04
+```
+Terminal window excerpt of the download routine
+
+***
+
 <details>
    <summary>Command details</summary>
 
@@ -182,6 +211,24 @@ With all the list of events and stations, for each event epicentre the program f
 Even more important in this stage is a detailed tracking of the download results: massive downloads should be generally performed more than once with the same parameters set, as network problems which might be solved in a further download are likely to happen. For each requested waveform, stream2segment saves a code denoting the download state, either issued by the server (data center) or by reading all successfully received waveforms by means of an efficient diagnostic module originally implemented for [SeisComP3](https://www.seiscomp3.org/). This results in a broad and configurable spectrum of cases whereby it is possible to retry the download of already saved segments . The diagnostic also returns several information hold in the waveform header which a RDBMS can efficiently store to perform powerful segments selections in the processing phase: maxgap numsamples, data seed id, sample rate (which might differ from the one stored on the associated station’s channel), start time and end time. The last two parameters are particularly important: as the time window of the received segment data might not match the requested time window (RTW). All miniSEED records (chunk of data) outside the RTW will be discarded, avoiding saving useless data. The optional configurable last step is the download of the station inventories (xml format) which will be saved (compressed to optimize storage size) only for stations who have at least a downloaded segment with data. Depending on the configuration, already downloaded inventories will be skipped (the default) or overridden. Once downloaded, data can be processed by invoking the command:
 
 ## Processing
+
+```console
+(env) user@sec48:s2s$ s2s process -p /Users/s2s/configs/process.py -c /Users/s2s/configs/process.yaml -d /Users/s2s/configs/sownload.yaml -mp /Users/s2s/output.hdf
+╔════════════════════════════════════════════════════════════════════╗
+║ Input database:      postgresql://user:***@host/db_name            ║
+║ Processing function: /Users/s2s/configs/process.py:main            ║
+║ Config. file:        /Users/s2s/configs/process.yaml               ║
+║ Log file:            /Users/s2s/output.hdf.2019-12-02T11:25:04.log ║
+║ Output file:         /Users/s2s/output.hdf                         ║
+╚════════════════════════════════════════════════════════════════════╝
+Fetching segments to process (please wait)
+116247 segment(s) found to process
+
+ ●●○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○   2%  18:40:43
+```
+Terminal window excerpt of the processing routine
+***
+
 
 <details>
    <summary>Command details</summary>
