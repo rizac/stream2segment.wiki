@@ -40,7 +40,7 @@ The initial step is to create in a specified directory the template files. The s
 ## Downloading
 
 ```console
-(env) user@sec48:s2s$ s2s download -c /Users/stream2segment/configs/download.yaml -d postgresql://postgres:password@host/db_name
+(env) user@sec48:s2s$ s2s download -c /Users/stream2segment/configs/download.yaml
 
 STEP 1 of 7: Fetching events
 Db table 'web_services': 1 new row inserted (no sql error)
@@ -290,6 +290,14 @@ A documented list of all these properties is provided in all templates generated
 
 
 ## Visualizing
+
+```console
+(env) user@sec48:s2s$ s2s show -p /Users/s2s/configs/process.py -c /Users/s2s/configs/process.yaml -d /Users/s2s/configs/download.yaml
+(env) user@sec48:s2s$ s2s show -d /Users/s2s/configs/download.yaml
+```
+Terminal window commands for showing the GUI in the user's browser (see image below). Top command: show customized GUI. Bottom command: show simple GUI (This might be fine for a quick database inspection but time consuming for massive databases)
+
+***
 
 <details>
 <summary>Command details</summary>
