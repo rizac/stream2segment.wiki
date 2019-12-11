@@ -274,7 +274,7 @@ Options:
 ```
 </details>
 
-Once downloaded, data can be processed by invoking the relative command (see below for details) which needs a user-defined `processing config` and a `processing module`, usually created by editing the  template files.
+Once downloaded, data can be processed by invoking the relative command (see above for details) which needs a user-defined `processing config` and a `processing module`, usually created by editing the  template files.
 
 The `processing config` accepts any kind of parameter to configure the execution, including the selection of suitable segments via a parameter named `segment_select` which accepts a list of fields (the columns of each segment database row and related tables, e.g. channel, station, data center, event), associated to a value given in simple string expression, which will be converted by the program in the corresponding SQL syntax.
 
@@ -325,7 +325,7 @@ Options:
 ```
 </details>
 
-Stream2segment can also visualize processed (or raw) data and meta-data in a GUI (remotely as web portal or locally in the web browser) with any kind of user-implemented plots. The visualization subroutine is somehow related to the processing, as in many cases a user might want to use it to debug or inspect the processing results. Therefore, the GUI can be opened via the relative command (see below for details) with the same arguments used for processing.
+Stream2segment can also visualize processed (or raw) data and meta-data in a GUI (remotely as web portal or locally in the web browser) with any kind of user-implemented plots. The visualization subroutine is somehow related to the processing, as in many cases a user might want to use it to debug or inspect the processing results. Therefore, the GUI can be opened via the relative command (see above for details) with the same arguments used for processing.
 
 ***
 
