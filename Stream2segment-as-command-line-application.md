@@ -343,22 +343,18 @@ Finally, stream2segment implements several utilities whose commands are detailed
 <details>
 <summary>Command details</summary>
 
-```
-Usage: s2s utils [OPTIONS] COMMAND [ARGS]...
+```Usage: s2s utils [OPTIONS] COMMAND [ARGS]...
 
 Options:
   --help  Show this message and exit.
 
 Commands:
-  ddrop     Drops (deletes) download executions and all associated segments
-  dreport   Returns download information for inspection
-  dstats    Produces download summary statistics in either plain text or html
+  ddrop     Drop (delete) download executions and all associated segments
+  dreport   Return download information for inspection
+  dstats    Produce download summary statistics in either plain text or html
             format
-  mathinfo  Prints on screen quick help on stream2segment built-in math
+  mathinfo  Print on screen quick help on stream2segment built-in math
             functions
-  ttcreate  Creates a travel time table for computing travel times (via linear
-            or cubic interpolation, or nearest point) in a *much* faster way
-            than using obspy routines directly for large number of points
 ```
 </details>
 
