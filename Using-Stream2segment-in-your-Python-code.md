@@ -2,11 +2,11 @@ This notebook assumes you have already run the download subroutine (`s2s downloa
 
 ## Table of contents
 
-- [Introduction](#intro)
-- [Writing a simple processing function](#writing_a_simple_processing_function)
-- [Iterating over selected segments to execute custom code](#iterating_over_selected_segments)
+- [Introduction](#introduction)
+- [Writing a simple processing function](#writing-a-simple-processing-function)
+- [Iterating over selected segments to execute custom code](#iterating-over-selected-segments)
 
-## Introduction<a name="introduction"></a>
+## Introduction
 
 Stream2segment has two main functions for working with downloaded data, `process` and `imap`. Both functions run custom code (a so-called *processing function* `pyfunc`) on a selection of downloaded waveform segments. `imap` yields the output of `pyfunc` for each selected segment, `process` writes the output of `pyfunc` for each selected segment in a row of a chosen tabular file (HDF or CSV)
 
@@ -22,7 +22,7 @@ By running the command `s2s init` on the terminal, a fully documented Python mod
 
 **In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**: `imap` and `process`, if run within a notebook, are not guaranteed to fully leverage multiple processors on a given machine, if required (this depends on how the Notebook handles multi processing, which is outside our control), and will not be able to show a progress bar with the % of task done and the estimated reamining time
 
-## Writing a simple processing function<a href='writing_a_simple_processing_function'>
+## Writing a simple processing function
     
 ### Database URL<a href=''>
     
@@ -177,7 +177,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x1579e10a0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x15c818100> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 <!--## The Session object for more user-defined control <a name='segment_object'></a>
