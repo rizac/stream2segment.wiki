@@ -3,23 +3,10 @@ This notebook assumes you have already run the download subroutine (`s2s downloa
 ## Table of contents
 
 - [Introduction](#intro)
-- [Writing a simple processing function](#wspf)
-- [Selection of segments via simplified expressions](#selexpr)
-- [Iterating over selected segments to execute custom code](#ioss)
+- [Writing a simple processing function](#writing_a_simple_processing_function)
+- [Iterating over selected segments to execute custom code](#iterating_over_selected_segments)
 
-
-<!--
-- [Database data overview](#databaseoverview)
-    - [The Segment object](#segment_object)
-    - [Related objects](#related_objects)
-- [Working with ObsPy](#obspy)
-
-- [Selection expression cheatsheet](#selexpr_cheatsheet)
-   - [Examples](#selexpr_examples)
-   - [Selectable segment (and related objects) attributes](#selectable_attributes)
--->
-
-## Introduction<a name="intro"></a>
+## Introduction<a name="introduction"></a>
 
 Stream2segment has two main functions for working with downloaded data, `process` and `imap`. Both functions run custom code (a so-called *processing function* `pyfunc`) on a selection of downloaded waveform segments. `imap` yields the output of `pyfunc` for each selected segment, `process` writes the output of `pyfunc` for each selected segment in a row of a chosen tabular file (HDF or CSV)
 
@@ -35,7 +22,7 @@ By running the command `s2s init` on the terminal, a fully documented Python mod
 
 **In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**: `imap` and `process`, if run within a notebook, are not guaranteed to fully leverage multiple processors on a given machine, if required (this depends on how the Notebook handles multi processing, which is outside our control), and will not be able to show a progress bar with the % of task done and the estimated reamining time
 
-## Writing a simple processing function<a href='wspf'>
+## Writing a simple processing function<a href='writing_a_simple_processing_function'>
     
 ### Database URL<a href=''>
     
@@ -60,7 +47,7 @@ dburl = 'sqlite:///' + os.path.join(os.getcwd(), 'jupyter.example.db')
 
 ### Selection of segments
 
-The selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute (for details on the segment object and its attributes, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object)
+The selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute (for details on the segment object and its attributes, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object))
 
 
 ```python
@@ -148,9 +135,9 @@ for (segment, trace, trace_remresp), segment_id in imap(my_processing_function, 
       - As returned by `segment.stream()[0]`: [  5.82973528e-07   5.26137453e-07   5.78937133e-07]
 
 
-## Iterating over selected segments to execute custom code<a name='ioss'></a>
+## Iterating over selected segments<a name='iterating_over_selected_segments'></a>
 
-For even more customized cases where `imap` or `process` do not fit your needs, you can work iteratively on the selected segments via `get_segments`. This is basically what `imap` and `process` do under the hood with a given segments selection:
+For an even more low level approach and more customization, you can work iteratively on the selected segments via `get_segments`. This is basically what `imap` and `process` do under the hood with a given segments selection:
 <!--
 `get_segments`, when called with a string URL, opens a database session, yields selected segments and closes the session afterwards automatically. A
 
@@ -190,7 +177,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x15533d100> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x1579e10a0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 <!--## The Session object for more user-defined control <a name='segment_object'></a>
@@ -373,8 +360,3 @@ close_session(session)
     True
 
 
-
-
-```python
-
-```

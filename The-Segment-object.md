@@ -1,4 +1,4 @@
-Stream2segment offers a simple interface with no need to dig into the functions of the [Object-Relational Mapping (ORM) Python library](https://www.sqlalchemy.org/) or SQL syntax:
+Stream2segment offers a simple interface with no need to dig into the complexity of the [Object-Relational Mapping (ORM) Python library](https://www.sqlalchemy.org/) or SQL syntax:
 
 - Each waveform segment is exposed in your code as a simple Python object called `Segment` with a rich set of attributes and methods
 
@@ -7,12 +7,12 @@ Stream2segment offers a simple interface with no need to dig into the functions 
 
 ## Table of contents
 
-- [The segment attributes and method](#segments_attributes_and_methods)
-- [The segments selection](#segments_selection)
+- [Segment (selectable) attributes and methods](#attributes_and_methods)
+- [Segments selection](#segments_selection)
 
-## Segment selectable attributes and methods<a href='segment_attributes_and_methods'>
+## Attributes and methods<a href='attributes_and_methods'>
 
-The list of each Segment selectable attributes and methods can be printed with few lines of code in your  Notebook. Included in the list are also attributes of the so-called related objects (e.g. `segment.event`, `segment.station`, `segment.channel`). For a list of methods, scroll to the bottom of the table
+The list of each Segment attributes and methods can be printed with few lines of code in your  Notebook. Included in the list are also attributes of the so-called related objects (e.g. `segment.event`, `segment.station`, `segment.channel`). Attributes are "selectable" in that they can be used to perform powerful cusom selections (see next section). For a list of methods, scroll to the bottom of the table
 
 
 ```python
