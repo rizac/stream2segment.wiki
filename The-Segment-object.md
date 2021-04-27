@@ -16,9 +16,9 @@ The list of each Segment selectable attributes and methods can be printed with f
 
 
 ```python
-from stream2segment.process import print_segment_help
+from stream2segment.process import get_segment_help
 from IPython.display import display, HTML
-display(HTML(print_segment_help(format='html')))
+display(HTML(get_segment_help(format='html')))
 ```
 
 
