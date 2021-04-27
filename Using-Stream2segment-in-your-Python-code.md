@@ -20,13 +20,15 @@ By running the command `s2s init` on the terminal, a fully documented Python mod
  - Produce the desired tabular output with the s2s process command (`s2s process -p paramtable.py ...`)
  - Run customized code by invoking the module as script (`python paramtable.py`), usually calling `imap` or `process` into the usual [`if __name__ == "__main__":` bolerplate code](https://docs.python.org/3/library/__main__.html)
 
-**In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**: `imap` and `process`, if run within a notebook, are not guaranteed to fully leverage multiple processors on a given machine, if required (this depends on how the Notebook handles multi processing, which is outside our control), and will not be able to show a progress bar with the % of task done and the estimated reamining time
+**In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**: `imap` and `process`, if run within a notebook, are not guaranteed to fully leverage multiple processors on a given machine, if this is required (this depends on how the Notebook handles multi processing, which is we did not investigate), and will not be able to show a progress bar with the % of task done and the estimated reamining time
 
 ## Writing a simple processing function
     
 ### Database URL<a href=''>
-    
-In most cases, the database where the data has been downloaded and ready needs a simple string URL. **IMPORTANT: Pay attention to save, commit or distribute code with db URL password in it**. For simplicity, a database URL is usually extracted from the download configuration file:
+
+**DISCLAIMER: Database URLs with passwords should never be distributed (e.g. git commited or pushed) or stored in easily trackable places (e.g., typed on the terminal)**
+
+In most cases, the database where the data has been downloaded and ready needs a simple string URL. For simplicity, a database URL is usually extracted from the download configuration file:
 
 
 ```python
@@ -35,7 +37,7 @@ from stream2segment.process import yaml_load
 # dburl = yaml_load(download_file.yaml)['dburl']
 ```
 
-or written here following the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls) as in this example, where we will use an example database (2 segments) provided in the same directory of this notebook and available if you run the `s2s init` command. If you have problem loading the database, check the current working directory and be sure the databse is in it:
+or written here following the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls) as in this notebook, where we will use an example database (2 segments) available in the same directory of this notebook if you run the `s2s init` command. If you have problem loading the database, check the current working directory and be sure the databse is in it:
 
 
 ```python
@@ -52,13 +54,12 @@ The selection of suitable segments is performed by creating a `dict` mapping one
 
 ```python
 from stream2segment.process import Segment, get_segments
-from sqlalchemy.orm import load_only
 
-# create the selection dict:
+# create the selection dict. This dict select a single segment (id=2) for illustrative purposes:
 segments_selection = {
   'has_data': 'true',
   'maxgap_numsamples': '[-0.5, 0.5]',
-  'event_distance_deg': '[20, 90]'
+  'event_distance_deg': '[70, 80]'
   # other optional attributes (see cheatsheet below for details):
   # missing_data_sec: '<120'
   # missing_data_ratio: '<0.5'
@@ -71,73 +72,84 @@ segments_selection = {
 
 ### Processing function<a name='pyfunc'></a>
 
-Each segment waveform data is stored as bytes sequence in the `segment.data` attribute. However, you seldom need to access this attribute directly: `Stream2segment` defines shortcut methods to work with the relative ObsPy Objects.
+A processing function has signature (arguments) `(segment, config)` where the first argument is a [segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object) and the second is a custom dictionary of argument that can be passed to `imap` and `process` (in this example, we will not provide any config, thus the second argument will not be used).
 
-For instance, let's access the the ObsPy `Stream` representing the waveform data of our `segment` object fetched above (for details, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object)):
+The function has no limitation on what can be implemented, you should only avoid to return the whole segment object as it might be detached (see next section for details), i.e. its properties not accessible outside the processing function. However, you can safely return any of the segment attributes separately
 
 
 ```python
 def my_processing_function(segment, config):
-    # Get ObsPy Stream object
-    stream = segment.stream()
-    # a Stream is a collection of traces, let's take the first one (copying it, see caveat below):
-    trace = stream[0].copy()
-
+    """simple processing function. Take the segment stream and remove its instrumental response"""
+    # Get ObsPy Trace object. If the waveform has no gapos/overlaps, the trace is the only element
+    # of the segment stream object (otherwise the stream will have several traces):
+    trace = segment.stream()[0]
     # Now let's remove the instrumental response of the segment strem
-
     # Get ObsPy Inventory object:
     inventory = segment.inventory()
     # remove the response:
-    stream_remresp = stream.remove_response(inventory)
-    trace_remresp = stream_remresp[0]
-    # print('Trace data (response removed): ' + str(trace_rr.data))
-    return segment, trace, trace_remresp
+    trace_remresp = trace.remove_response(inventory)  # see caveat below
+    # return the segment.id, the event magnitude, the original trace and the trace with response removed
+    return segment.id, segment.event.magnitude, segment.stream()[0], trace_remresp
 ```
 
-<b>Caveat</b>: The trace data has now been permanently modified. This is not due to Stream2segment but to a specific design choice of ObsPy. **In other words, `segment.stream()` from now returns `stream_remresp`** (the stream with the response removed!):
+### Complete processing routine with  `imap`
 
-Similar to `remove_response`, several other `Stream` and `Trace` methods of `ObsPy` permanently modify the underlying data (please refer to their ObsPy documentation before applying them). In all of these cases, to recover the original trace, there are two strategies:
-
-1] (<i>recommended</i>) Preserve `segment.stream()` using remove_response on a stream copy. or copying the original trace (as in the example above)
-
-2] Reload the segment stream from the database with `segment.stream(reload=True)`
-
-### Complete rocessing routine with  `imap`
-
-With the database URL, the selection of segment, and our processing function, we can now iullustrate a simple usage of, e.g., `imap`. For this purpose, we simply print the segment event magnitude, and the segment trace with and without the repsonse removed in order to show in the preactice what we just discussed
-    
+With the database URL, the selection of segment, and our processing function, we can now iullustrate a simple usage of, e.g., `imap`. For this purpose, we simply print the segment event magnitude, and the segment trace with and without the respsonse removed in order to show that `segment.stream()` is now returning the stream with the response removed
 
 
 ```python
 # and now run `imap`. The function yields the output of our proceessing function (segment, trace) and the
 # segment_id
-for (segment, trace, trace_remresp), segment_id in imap(my_processing_function, dburl, segments_selection):
+
+for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dburl, segments_selection):
     print()
-    print('Segment Id: %d (event magnitude: %.1f)' % (segment_id, segment.event.magnitude))
+    print('Segment Id: %d (event magnitude: %.1f)' % (segment_id, mag))
     print('Segment trace (first three points):')
-    print('  - Counts unit (no response removed):    %s' % trace.data[:3])
-    print('  - Physical units (response removed):    %s' % trace_remresp.data[:3])
-    print('  - As returned by `segment.stream()[0]`: %s' % segment.stream()[0].data[:3])
-    
+    print('  - Counts units (no response removed):    %s' % trace.data[:3])
+    print('  - Physical units (response removed):     %s' % trace_remresp.data[:3])
 ```
 
     
     Segment Id: 2 (event magnitude: 8.1)
     Segment trace (first three points):
-      - Counts unit (no response removed):    [-314 -280 -251]
-      - Physical units (response removed):    [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
-      - As returned by `segment.stream()[0]`: [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
+      - Counts units (no response removed):    [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
+      - Physical units (response removed):     [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
+
+
+<b>Caveat</b>: As you can see, the returned trace expected in count units is actually the same as the trace with response removed. This happened because **many `Stream` and `Trace` methods** (check ObsPy documentation in case of doubts) modify the objects in-place, i.e. they **permanently modify the returned value of `segment.stream()`**.
+
+A solution to call `segment.stream(reload=True)` that forces the complete reload of the stream from the database, or simply work on copies of those objects (which is generally faster), e.g.: 
+
+
+```python
+def my_processing_function(segment, config):
+    """simple processing function. Take the segment stream and remove its instrumental response"""
+    # COPY a trace, so that segment.stream() is not affected:
+    trace = segment.stream()[0].copy()
+    # Apply the same code as above, but on a copy:
+    inventory = segment.inventory()
+    trace_remresp = trace.remove_response(inventory)  # see caveat below
+    return segment.id, segment.event.magnitude, segment.stream()[0], trace_remresp
+
+# And now we get the expected result:
+for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dburl, segments_selection):
+    print()
+    print('Segment Id: %d (event magnitude: %.1f)' % (segment_id, mag))
+    print('Segment trace (first three points):')
+    print('  - Counts units (no response removed):    %s' % trace.data[:3])
+    print('  - Physical units (response removed):     %s' % trace_remresp.data[:3])
+```
+
     
-    Segment Id: 1 (event magnitude: 8.1)
+    Segment Id: 2 (event magnitude: 8.1)
     Segment trace (first three points):
-      - Counts unit (no response removed):    [196 211  94]
-      - Physical units (response removed):    [  5.82973528e-07   5.26137453e-07   5.78937133e-07]
-      - As returned by `segment.stream()[0]`: [  5.82973528e-07   5.26137453e-07   5.78937133e-07]
+      - Counts units (no response removed):    [-314 -280 -251]
+      - Physical units (response removed):     [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
 
 
 ## Iterating over selected segments<a name='iterating_over_selected_segments'></a>
 
-If you need even more customization, a more low level approach consists of simply work iteratively on the selected segments via `get_segments`. This is basically what `imap` and `process` do under the hood with a given segments selection:
+If you need even more customization, a more low-level approach consists of simply work iteratively on the selected segments via `get_segments`. This is basically what `imap` and `process` do under the hood with a given segments selection:
 
 
 ```python
@@ -161,7 +173,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x15aa1c0a0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x160754670> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
@@ -177,15 +189,17 @@ for seg in get_segments(session, segments_selection):
     break
 ```
 
-With a session open, we can safely inspect the segment object. We have already seen all segments selectable attributes and some method (`stream`, `inventory`) and also related objects such as `segment.event` which are lazy loaded for performance reasons. These related Python objects are an extremely handy feature otherwise complex to achieve without a database, with waveforms and metadata stored as files on your computer. Let's inspect some related objects (these objects are loaded into memory only upon access, and therefore we need the db session to be open):
+### Backreferences (on related object's)
 
-
-`Event` object:
+With the session still open, we can print some of the segments related objects:
 
 
 ```python
 evt = seg.event
 print(str(evt))
+
+sta = seg.station
+print(str(sta))
 ```
 
     Event
@@ -208,96 +222,33 @@ print(str(evt))
       id: 1 (int)
      related_objects (0 of 1 loaded):
       segments
-
-
-Note that the event has the back-reference `segments`, which is a list of Segment objects because by design one segment is always related to one event, whereas one event generates many recordings at different stations, and thus is related to many segments. (be aware of potential memory problems when accessing huge lists of related objects. For details, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object)).
-
-The same kind of "segments relation" holds for boith the `Station` and `Channel` objects (see below for details).
-
-`Station` object:
-
-
-```python
-sta = seg.station
-print(str(sta))
-```
-
     Station
      attributes (11 of 11 loaded):
       network: GE (str)
-      station: RUE (str)
-      latitude: 52.4759 (float)
-      longitude: 13.78 (float)
-      elevation: 40.0 (float)
+      station: MTE (str)
+      latitude: 40.3997 (float)
+      longitude: -7.5442 (float)
+      elevation: 815.0 (float)
       site_name: None (NoneType)
-      start_time: 2012-03-21 10:00:00 (datetime)
+      start_time: 2014-10-09 00:00:00 (datetime)
       end_time: None (NoneType)
-      inventory_xml: b'\x1f\x8b\x08\x00\xa4\x99\x1b\\\x02\xff' (bytes, 44710 elements, showing first 10 only)
+      inventory_xml: b'\x1f\x8b\x08\x00\xa4\x99\x1b\\\x02\xff' (bytes, 45120 elements, showing first 10 only)
       datacenter_id: 1 (int)
-      id: 2 (int)
+      id: 1 (int)
      related_objects (0 of 3 loaded):
       datacenter
       channels
       segments
 
 
-Other accessible attributes not shown above are (for a complete list see [below](#selectable_attributes)):
+Note that both objects have, among their related objects, a so-called back-reference `segments`. This is a list-like object of `Segment`s (among which the original `seg` object) and not a single entity, because by design one segment is always related to one event/station, whereas one event generates many segments at different station, and one station generates many segments at different events
+
+This extremely powerful feature connecting several entities effortless is a natural consequence of the database storage employed and it would not be easily achievable with a classical file system storage. Neverthless, it should be used with care with massive downloads (huge databases), as one might load in the `session` huge amount of data, causing memory overflows. A solution might be to call `session.expunge_all()` which remove all object instances from this Session (possibly freeing memory) or load only each object id, deferring the load of all other attributes from the database upon access, e.g.:
 
 
 ```python
-print(sta.netsta_code)
-```
+from sqlalchemy.orm import load_only
 
-    GE.RUE
-
-
-`Channel` object:
-
-
-```python
-cha = seg.channel
-print(str(cha))
-```
-
-    Channel
-     attributes (12 of 12 loaded):
-      location:  (str)
-      channel: BHZ (str)
-      depth: 3.0 (float)
-      azimuth: 0.0 (float)
-      dip: -90.0 (float)
-      sensor_description: GFZ:GE1993 (str, 25 characters, showing first 10 only)
-      scale: 588000000.0 (float)
-      scale_freq: 0.02 (float)
-      scale_units: M/S (str)
-      sample_rate: 20.0 (float)
-      station_id: 2 (int)
-      id: 2 (int)
-     related_objects (0 of 2 loaded):
-      station
-      segments
-
-
-Other accessible attributes not shown above are (for a complete list see [below](#selectable_attributes)):
-
-
-```python
-print(cha.band_code)
-print(cha.instrument_code)
-print(cha.orientation_code)
-```
-
-    B
-    H
-    Z
-
-
-**Caveat** When working with lists of objects, like the `query` object above, because `Stream2segment` is designed for massive downloads, it is better to load only each object id, deferring the download of all other attributes upon access: this is what `.options(load_only('id'))` above does (note that "id" is an attribute common to all objects types: `Segment` , `Event`, `Station`, and so on).
-
-We suggest to use the same approach for loading lists of related objects, e.g.:
-
-
-```python
 evt = seg.event
 # load event related segments (*risk of memory overflow: low):
 segments = evt.segments.options(load_only('id')).all()
@@ -317,7 +268,7 @@ segments = dct.segments.options(load_only('id')).all()
 
 \* The levels of risk reported are just heuristically estimated and have to be considered reliable only relative to each other (an event has almost certainly less related segments than a channel, which has almost certainly less related segments than a station, and so on)
 
-***In any case, for really memory consuming or slow tasks, consider moving the Notebook code into a custom Python module and use the command `s2s process`, which is specifically designed to better manage memory and performance***
+**In any case, for really memory consuming or long tasks, as already recommended, consider moving the Notebook code into a custom Python module and execute the module as a script or via use the command `s2s process`**
 
 
 ```python

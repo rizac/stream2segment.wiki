@@ -1,8 +1,8 @@
-Stream2segment offers a simple interface with no need to dig into the complexity of the [Object-Relational Mapping (ORM) Python library](https://www.sqlalchemy.org/) or SQL syntax:
+Stream2segment offers a simple interface to interact with the database. No need to dig into the complexity of Object-Relational Mapping or SQL syntax, the user just needs to know that:
 
-- Each waveform segment is exposed in your code as a simple Python object called `Segment` with a rich set of attributes and methods
+- Each waveform segment is exposed as a simple Python object called `Segment` with a rich set of attributes and methods
 
-- Each segment attribute can also be used to perform flexible and complex selections otherwise nearly impossible with typical file system storage, thanks also to a simplified selection syntax using simple string expressions
+- Each segment attribute can also be used to perform flexible and complex selections (nearly impossible with a classical file system storage) thanks also to a simplified syntax using simple string expressions
 
 
 ## Table of contents
@@ -12,7 +12,7 @@ Stream2segment offers a simple interface with no need to dig into the complexity
 
 ## Attributes and methods
 
-The list of each Segment attributes and methods can be printed with few lines of code in your  Notebook. Included in the list are also attributes of the so-called related objects (e.g. `segment.event`, `segment.station`, `segment.channel`). Attributes are "selectable" in that they can be used to perform powerful cusom selections (see next section). For a list of methods, scroll to the bottom of the table
+The list of all Segment attributes and methods can be printed with few lines of code in your Notebook as shown below (for a list of methods, scroll to the bottom of the table). Included in the list are also attributes of the so-called related objects (e.g. `segment.event`, `segment.station`, `segment.channel`). Attributes are "selectable" in that they can be used to perform powerful cusom selections (see next section). 
 
 
 ```python
@@ -104,7 +104,7 @@ display(HTML(get_segment_help(format='html')))
 
 ## Segments selection
 
-When processing (functions `imap` or `process` on your code, or command `s2s process ...` on the terminal), the selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute: 
+The selection of suitable segments for processing (e.g., functions `imap` or `process`, or YAML configuration file for the command `s2s process`) is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute: 
 
 ### Syntax <a name='selexpr_examples'></a>
 
