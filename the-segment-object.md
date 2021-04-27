@@ -1,0 +1,164 @@
+# The Segment object
+
+
+Stream2segment offers a simple interface with no need to dig into the functions of the [Object-Relational Mapping (ORM) Python library](https://www.sqlalchemy.org/) or SQL syntax:
+
+- Each waveform segment is exposed in your code as a simple Python object called `Segment` with a rich set of attributes and methods
+
+- Each segment attribute can also be used to perform flexible and complex selections otherwise nearly impossible with typical file system storage, thanks also to a simplified selection syntax using simple string expressions
+
+
+## Table of contents
+
+- [The segment attributes and method](#segments_attributes_and_methods)
+- [The segments selection](#segments_selection)
+
+## Segment selectable attributes and methods<a href='segment_attributes_and_methods'>
+
+The list of each Segment selectable attributes and methods can be printed with few lines of code in your  Notebook. Included in the list are also attributes of the so-called related objects (e.g. `segment.event`, `segment.station`, `segment.channel`). For a list of methods, scroll to the bottom of the table
+
+
+```python
+from stream2segment.process import print_segment_help
+from IPython.display import display, HTML
+display(HTML(print_segment_help(format='html')))
+```
+
+
+<table style="max-width:70em;>
+<tr  style="text-align:left"><td><span style="white-space: nowrap"><b>Selectable attributes</b></span></td><td  style="text-align:left"><b>Type and optional description</b></td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">id</span></td><td  style="text-align:left">int: segment (unique) db id</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">has_data</span></td><td  style="text-align:left">boolean: if the segment has waveform data saved (at least one byte of data). Useful, often necessary, in segment selection: e.g., to skip processing segments with no data, then:<br/>has_data: 'true'</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event_distance_deg</span></td><td  style="text-align:left">float: distance between the segment station and the event, in degrees</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event_distance_km</span></td><td  style="text-align:left">float: distance between the segment station and the event, in km, assuming a perfectly spherical earth with a radius of 6371 km</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">start_time</span></td><td  style="text-align:left">datetime.datetime: waveform start time</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">arrival_time</span></td><td  style="text-align:left">datetime.datetime: waveform arrival time (value between 'start_time' and 'end_time')</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">end_time</span></td><td  style="text-align:left">datetime.datetime: waveform end time</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">request_start</span></td><td  style="text-align:left">datetime.datetime: waveform requested start time</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">request_end</span></td><td  style="text-align:left">datetime.datetime: waveform requested end time</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">duration_sec</span></td><td  style="text-align:left">float: waveform data duration, in seconds</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">missing_data_sec</span></td><td  style="text-align:left">float: number of seconds of missing data, as ratio of the requested time window. It might also be negative (more data received than requested). Useful in segment selection: e.g., if we requested 5 minutes of data and we want to process segments with at least 4 minutes of downloaded data, then: missing_data_sec: '< 60'</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">missing_data_ratio</span></td><td  style="text-align:left">float: portion of missing data, as ratio of the requested time window. It might also be negative (more data received than requested). Useful in segment selection: e.g., to process segments whose time window is at least 90% of the requested one: missing_data_ratio: '< 0.1'</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">sample_rate</span></td><td  style="text-align:left">float: waveform sample rate. It might differ from the segment channel sample_rate</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">download_code</span></td><td  style="text-align:left">int: the segment download status. For advanced users. Useful in segment selection. E.g., to process segments with non malformed waveform data (readable as miniSEED):<br/>has_data: 'true'<br/>download_code: '!=-2'<br/>(for details on all download codes, see Table 2 in https://doi.org/10.1785/0220180314)</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">maxgap_numsamples</span></td><td  style="text-align:left">float: maximum gap/overlap (G/O) found in the waveform, in number of points.<br/>If 0: segment has no G/O >=1: segment has Gaps<=-1: segment has Overlaps.<br/>Values in (-1, 1) are difficult to interpret: a rule of thumb is to consider no G/O if values are within -0.5 and 0.5. Useful in segment selection: e.g., to process segments with no gaps/overlaps:<br/>maxgap_numsamples: '(-0.5, 0.5)'</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">seed_id</span></td><td  style="text-align:left">str: the seed identifier in the typical format [Network].[Station].[Location].[Channel]. For segments with waveform data, <code>data_seed_id</code> (see below) might be faster to fetch.</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">data_seed_id</span></td><td  style="text-align:left">str: same as 'segment.seed_id', but faster to get because it reads the value stored in the waveform data. The drawback is that this value is null for segments with no waveform data</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">has_class</span></td><td  style="text-align:left">boolean: tells if the segment has (at least one) class label assigned</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">data</span></td><td  style="text-align:left">bytes: the waveform (raw) data. Used by <code>segment.stream()</code></td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">queryauth</span></td><td  style="text-align:left">bool: if the segment download required authentication (data is restricted)</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.id</span></td><td  style="text-align:left">int</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.event_id</span></td><td  style="text-align:left">str: the id returned by the web service or catalog</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.time</span></td><td  style="text-align:left">datetime.datetime</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.latitude</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.longitude</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.depth_km</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.author</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.catalog</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.contributor</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.contributor_id</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.mag_type</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.magnitude</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.mag_author</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.event_location_name</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">event.event_type</span></td><td  style="text-align:left">str: the event type (e.g. "earthquake")</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.id</span></td><td  style="text-align:left">int</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.location</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.channel</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.depth</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.azimuth</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.dip</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.sensor_description</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.scale</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.scale_freq</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.scale_units</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.sample_rate</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.band_code</span></td><td  style="text-align:left">str: the first letter of channel.channel</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.instrument_code</span></td><td  style="text-align:left">str: the second letter of channel.channel</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.orientation_code</span></td><td  style="text-align:left">str: the third letter of channel.channel</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">channel.band_instrument_code</span></td><td  style="text-align:left">str: the first two letters of channel.channel</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.id</span></td><td  style="text-align:left">int</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.network</span></td><td  style="text-align:left">str: the station's network code, e.g. 'AZ'</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.station</span></td><td  style="text-align:left">str: the station code, e.g. 'NHZR'</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.netsta_code</span></td><td  style="text-align:left">str: the network + station code, concatenated with the dot, e.g.: 'AZ.NHZR'</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.latitude</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.longitude</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.elevation</span></td><td  style="text-align:left">float</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.site_name</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.start_time</span></td><td  style="text-align:left">datetime.datetime</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.end_time</span></td><td  style="text-align:left">datetime.datetime</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.has_inventory</span></td><td  style="text-align:left">bool: tells if the segment's station inventory has data saved (at least one byte of data). Useful in segment selection. E.g., to process only segments with inventory downloaded:<br/>station.has_inventory: 'true'</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">station.datacenter</span></td><td  style="text-align:left">object (same as segment.datacenter, see below)</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">datacenter.id</span></td><td  style="text-align:left">int</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">datacenter.station_url</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">datacenter.dataselect_url</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">datacenter.organization_name</span></td><td  style="text-align:left">str</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">download.id</span></td><td  style="text-align:left">int</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">download.run_time</span></td><td  style="text-align:left">datetime.datetime</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">classes.id</span></td><td  style="text-align:left">int: the id(s) of the class labels assigned to the segment</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">classes.label</span></td><td  style="text-align:left">int: the unique name(s) of the class labels assigned to the segment</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">classes.description</span></td><td  style="text-align:left">int: the description(s) of the class labels assigned to the segment</td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap"><b>Methods</b></span></td><td  style="text-align:left"><b>Description</b></td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">stream(reload=False)</span></td><td  style="text-align:left">Return the stream from self (a segment class)<br/><br/>        :param reload: bool. Optional (default: False). Force reloading the Stream object<br/>            from the downloaded waveform data (bytes sequence), discarding any<br/>            modification (e.g. if the response was removed from the Stream, return the<br/>            unprocessed Stream in count units). Reloading a Stream might be more time<br/>            consuming<br/>        </td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">inventory(reload=False)</span></td><td  style="text-align:left">Return the inventory of this segment Station as ObsPy Response object<br/><br/>        :param reload: bool. Optional (default: False). Force reloading the Response<br/>            object from the downloaded waveform data (bytes sequence). In most cases<br/>            you can ignore this parameter as a Response object is usually never modified<br/>            but used as read-only object<br/>        </td></tr>
+<tr  style="text-align:left"><td><span style="white-space: nowrap">sds_path(root='.')</span></td><td  style="text-align:left">Return a string representing the seiscomp data structure (sds) path<br/>        where to store the given segment or any data associated with it.<br/>        The returned path has no extension (to be supplied by the user)<br/>        and has the following format (e_id=event id, y=year, d=day of year):<br/>        <root>/<e_id>/<net>/<sta>/<loc>/<cha>.D/<net>.<sta>.<loc>.<cha>.<y>.<d><br/>        For info see:<br/>        https://www.seiscomp3.org/doc/applications/slarchive/SDS.html<br/><br/>        :param root: Optional (defaults to '.' when missing). The root path of this<br/>            segment file (first argument of <code>os.path.join</code>)<br/>        </td></tr>
+</table>
+
+
+## Segments selection<a href='segments_selection'></a>
+
+When processing (functions `imap` or `process` on your code, or command `s2s process ...` on the terminal), the selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute: 
+
+### Syntax <a name='selexpr_examples'></a>
+
+```python
+segments_selection: {
+  "[attribute]": "[expression]",
+  "[attribute]": "[expression]",
+  ...
+}
+```
+
+Or, in YAML syntax (if you are implementing your own processing config):
+
+```yaml
+segments_selection: 
+  [attribute]: "[expression]"
+  [attribute]: "[expression]"
+  ...
+```
+
+(the variable name `segments_selection` is mandatory only in a YAML configuration file to be passed to the command `s2s process ...`)
+
+Examples:
+
+1. Not all segments on the database have waveform data. This might happen for several reason (server error, connection error and so on). As such, **in most cases you might probably want to work with segments with waveform data** (at least one byte of data):
+```python
+{"has_data": "true"}
+```
+2. To select and work on segments of stations activated in 2017 only:
+```python
+{"station.start_time": "[2017-01-01, 2018-01-01T00:00:00)"}
+```
+(brackets denote intervals. Square brackets include end-points, round brackets exclude endpoints)
+
+3. To select segments from specified ids, e.g. 1, 4, 342, 67 (e.g., ids which raised errors during
+   a previous run and whose id where logged might need inspection in the GUI):
+   segment_select:
+```python
+{"id": "1 4 342 67"}
+```
+
+4. To select segments whose event magnitude is greater than 4.2:
+```python
+{"event.magnitude": ">4.2"}
+```
+(the same way work the operators: =, >=, <=, <, !=)
+
+5. To select segments with a particular channel sensor description:
+```python
+{"channel.sensor_description": "'GURALP CMG-40T-30S'"}
+```
+(note: for attributes with str values and spaces, we need to quote twice, as otherwise
+"GURALP CMG-40T-30S" would match 'GURALP' and 'CMG-40T-30S', but not the whole string.
+See list of selectable attributes)
