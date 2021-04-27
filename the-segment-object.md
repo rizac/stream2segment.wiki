@@ -1,6 +1,3 @@
-# The Segment object
-
-
 Stream2segment offers a simple interface with no need to dig into the functions of the [Object-Relational Mapping (ORM) Python library](https://www.sqlalchemy.org/) or SQL syntax:
 
 - Each waveform segment is exposed in your code as a simple Python object called `Segment` with a rich set of attributes and methods
