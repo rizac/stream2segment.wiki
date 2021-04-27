@@ -177,7 +177,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x15c818100> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x15aa1c0a0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 <!--## The Session object for more user-defined control <a name='segment_object'></a>

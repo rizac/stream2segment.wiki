@@ -7,10 +7,10 @@ Stream2segment offers a simple interface with no need to dig into the complexity
 
 ## Table of contents
 
-- [Segment (selectable) attributes and methods](#attributes_and_methods)
-- [Segments selection](#segments_selection)
+- [Segment (selectable) attributes and methods](#attributes-and-methods)
+- [Segments selection](#segments-selection)
 
-## Attributes and methods<a href='attributes_and_methods'>
+## Attributes and methods
 
 The list of each Segment attributes and methods can be printed with few lines of code in your  Notebook. Included in the list are also attributes of the so-called related objects (e.g. `segment.event`, `segment.station`, `segment.channel`). Attributes are "selectable" in that they can be used to perform powerful cusom selections (see next section). For a list of methods, scroll to the bottom of the table
 
@@ -102,7 +102,7 @@ display(HTML(get_segment_help(format='html')))
 </table>
 
 
-## Segments selection<a href='segments_selection'></a>
+## Segments selection
 
 When processing (functions `imap` or `process` on your code, or command `s2s process ...` on the terminal), the selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute: 
 
