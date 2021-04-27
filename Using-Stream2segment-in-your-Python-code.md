@@ -137,12 +137,7 @@ for (segment, trace, trace_remresp), segment_id in imap(my_processing_function, 
 
 ## Iterating over selected segments<a name='iterating_over_selected_segments'></a>
 
-For an even more low level approach and more customization, you can work iteratively on the selected segments via `get_segments`. This is basically what `imap` and `process` do under the hood with a given segments selection:
-<!--
-`get_segments`, when called with a string URL, opens a database session, yields selected segments and closes the session afterwards automatically. A
-
-Calling `get_segments` and working within a loop is usually fine. Every example below can be run within such a loop. However, for illustrative purposes writing every example within a loop might be too verbose. In this case, as well as in all scenarios where you might want to keep the session open, simply call `get_segments` with a session object instead of the `dburl`. The session can be manually closed at the end of your work:
--->
+If you need even more customization, a more low level approach consists of simply work iteratively on the selected segments via `get_segments`. This is basically what `imap` and `process` do under the hood with a given segments selection:
 
 
 ```python
@@ -154,20 +149,9 @@ for seg in get_segments(dburl, segments_selection):
     break
 ```
 
-`get_segments`, when called with a string URL as in the example above, opens a database session, yields selected segments and closes the session afterwards. A [database session](https://docs.sqlalchemy.org/en/13/orm/session_basics.html) is an object that establishes all conversations with the
-database and represents a "holding zone"  for all the objects which you’ve loaded or associated with it during
-its lifespan. 
+`get_segments` opens a database session, yields selected segments and closes the session afterwards. A [database session](https://docs.sqlalchemy.org/en/13/orm/session_basics.html) is an object that establishes all conversations with the database and represents a "holding zone"  for all the objects which you’ve loaded or associated with it during its lifespan.
 
-Closing a session is recommended after you finished your work as it releases memory on the computer and (if the db is remote) on the server, avoiding potential problems. 
-
-
-<!--
-`get_segments`, when called with a string URL, opens a database session, yields selected segments and closes the session afterwards automatically. A
-
-Calling `get_segments` and working within a loop is usually fine. Every example below can be run within such a loop. However, for illustrative purposes writing every example within a loop might be too verbose. In this case, as well as in all scenarios where you might want to keep the session open, simply call `get_segments` with a session object instead of the `dburl`. The session can be manually closed at the end of your work:
--->
-
-After a session is closed, all segment objects are **detached** from the database, which means we can not access anymore all of its properties, but only those previously loaded. E.g., accessing the segment related objects (e.g. the event object) outside the for loop, raises an error:
+Closing a session is recommended after you finished your work as it releases memory on the computer and (if the db is remote) on the server, avoiding potential problems. Note that after a session is closed, all segment objects are **detached** from the database, which means we can not access anymore all of its properties, but only those previously loaded. E.g., accessing the segment related objects (e.g. the event object) outside the for loop, raises an error:
 
 
 ```python
@@ -180,19 +164,7 @@ except Exception as exc:
     ERROR: Parent instance <Segment at 0x15aa1c0a0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
-<!--## The Session object for more user-defined control <a name='segment_object'></a>
-
-For even more customized cases, a more low level usage of the database objects can be achieved via a [database session](https://docs.sqlalchemy.org/en/13/orm/session_basics.html), which establishes all conversations with the
-database and represents a "holding zone"  for all the objects which you’ve loaded or associated with it during
-its lifespan. Closing a session is recommended after you finished your work as it releases memory on the computer and (if the db is remote) on the server, avoiding potential problems. After a session is closed, all segment objects are **detached** from the database, which means we can not access anymore all of its properties, but only those previously loaded.
--->
-
-<!--
-`get_segments`, when called with a string URL, opens a database session, yields selected segments and closes the session afterwards automatically. A
-
-Calling `get_segments` and working within a loop is usually fine. Every example below can be run within such a loop. However, for illustrative purposes writing every example within a loop might be too verbose. In this case, as well as in all scenarios where you might want to keep the session open, simply call `get_segments` with a session object instead of the `dburl`. The session can be manually closed at the end of your work:
--->
-To keep the segment and all related objects accessible, i.e. attached to a session, you can call `get_segments` with a session object. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
+In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
 
 
 ```python
