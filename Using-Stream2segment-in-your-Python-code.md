@@ -20,7 +20,7 @@ By running the command `s2s init` on the terminal, a fully documented Python mod
  - Produce the desired tabular output with the s2s process command (`s2s process -p paramtable.py ...`)
  - Run customized code by invoking the module as script (`python paramtable.py`), usually calling `imap` or `process` into the usual [`if __name__ == "__main__":` bolerplate code](https://docs.python.org/3/library/__main__.html)
 
-**In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**: `imap` and `process`, if run within a notebook, are not guaranteed to fully leverage multiple processors on a given machine, if this is required (this depends on how the Notebook handles multi processing, which is we did not investigate), and will not be able to show a progress bar with the % of task done and the estimated reamining time
+**In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**, which is designed for other purposes (as this illustrative example shows). For instance, `imap` and `process` can be run with parallel sub-processes for faster execution, but we do not know how efficiently a Notebook handles multiprocessing. Moreover, they can show on the terminal a  progress bar with the % of task done and the estimated reamining time, quite useful for hours-long tasks, but the progressbar can not be dispolayed on a Notebook
 
 ## Writing a custom processing routine
 
@@ -179,7 +179,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x1586d47f0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x1562ff2e0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
@@ -279,8 +279,8 @@ segments = dct.segments.options(load_only('id')).all()
 # finally close session
 from stream2segment.process import close_session
 close_session(session)
-# If True is returned, the session and the database connection should be closed.
-# If you want to close the session only to free memory and reuse it later, call:
+# If True is returned, the session and the database connection are now closed.
+# If you want to close the session only to reuse it later and free memeory, call:
 # close_session(session, False)
 ```
 
