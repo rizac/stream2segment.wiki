@@ -8,7 +8,7 @@ This notebook assumes you have already run the download subroutine (`s2s downloa
 
 ## Introduction
 
-Stream2segment has two main functions for working with downloaded data, `process` and `imap`. Both functions run custom code (a so-called *processing function* `pyfunc`) on a selection of downloaded waveform segments. `imap` yields the output of `pyfunc` for each selected segment, `process` writes the output of `pyfunc` for each selected segment in a row of a chosen tabular file (HDF or CSV)
+Stream2segment has two main functions for working with downloaded data, `process` and `imap`. Both functions run custom code, a so-called *processing function* (pyfunc) on a selection of downloaded waveform segments. `imap` yields the output of pyfunc for each selected segment, `process` writes the output of pyfunc for each selected segment in a row of a chosen tabular file (HDF or CSV)
 
 
 ```python
@@ -24,7 +24,7 @@ By running the command `s2s init` on the terminal, a fully documented Python mod
 
 ## Writing a custom processing routine
 
-Regardless of your implementation choice (notebook vs. custom script), a processing routine always involves the same operations: 
+Regardless of your environment choice (terminal vs. notebook), a processing routine always involves the same operations: 
 
 - Connect to a database
 - Select which segments to fetch
@@ -32,7 +32,7 @@ Regardless of your implementation choice (notebook vs. custom script), a process
     
 ### Database URL<a href=''>
 
-**DISCLAIMER: Database URLs with passwords should never be distributed (e.g. git commited or pushed) or stored in easily trackable places (e.g., typed on the terminal)**
+**DISCLAIMER: Pay attention when typing database URLs with passwords: ideally, keep them in local files, avoid committing code with those URLs hard-coded in it, try to avoid to type them on the terminal if you do not want them to be stored in the command history**
 
 In most cases, the database where the data has been downloaded and ready needs a simple string URL. For simplicity, a database URL is usually extracted from the download configuration file:
 
@@ -43,12 +43,10 @@ from stream2segment.process import yaml_load
 # dburl = yaml_load(download_file.yaml)['dburl']
 ```
 
-or written here following the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls) as in this notebook, where we will use an example database (2 segments) available in the same directory of this notebook if you run the `s2s init` command. If you will have problem loading the database, check the current working directory and be sure the databse is in it:
+In this notebook, where we will use an example database (2 segments) available in the same directory of this notebook if you run the `s2s init` command. If you will have problem later accessing the database, check the current working directory and be sure the databse is in it. A database URL can be written according to the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls):
 
 
 ```python
-# The database URL should be the parameter 'dburl' of the download configuration file.
-# Here we use an example database (2 segments) provided in the same directory of this notebook:
 import os
 dburl = 'sqlite:///' + os.path.join(os.getcwd(), 'example.db.sqlite')
 ```
@@ -89,8 +87,8 @@ def my_processing_function(segment, config):
     # Get ObsPy Trace object. If the waveform has no gapos/overlaps, the trace is the only element
     # of the segment stream object (otherwise the stream will have several traces):
     trace = segment.stream()[0]
-    # Now let's remove the instrumental response of the segment strem
-    # Get ObsPy Inventory object:
+    # remove the instrumental response of the Trace:
+    # get ObsPy Inventory object:
     inventory = segment.inventory()
     # remove the response:
     trace_remresp = trace.remove_response(inventory)  # see caveat below
@@ -100,12 +98,11 @@ def my_processing_function(segment, config):
 
 ### Complete processing routine with  `imap`
 
-With the database URL, the selection of segment, and our processing function, we can now iullustrate a simple usage of, e.g., `imap`. For this purpose, we simply print the segment event magnitude, and the segment trace with and without the respsonse removed in order to show that `segment.stream()` is now returning the stream with the response removed
+With the database URL, the selection of segment, and our processing function, we can now iullustrate a simple usage of, e.g., `imap`. For this purpose, we simply print the segment event magnitude, and the segment trace with and without the respsonse removed
 
 
 ```python
-# and now run `imap`. The function yields the output of our proceessing function (segment, trace) and the
-# segment_id
+from stream2segment.process import imap
 
 for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dburl, segments_selection):
     print()
@@ -122,17 +119,21 @@ for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dbur
       - Physical units (response removed):     [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
 
 
-<b>Caveat</b>: As you can see, the returned trace expected in count units is actually the same as the trace with response removed. This happened because **many `Stream` and `Trace` methods** (check ObsPy documentation in case of doubts) modify the objects in-place, i.e. they **permanently modify the returned value of `segment.stream()`**.
+<b>Caveat</b>: As you can see, the returned trace expected in count units is actually the same as the trace with response removed. This happened because **many `Stream` and `Trace` methods** (check ObsPy documentation in case of doubts) modify the objects in-place, i.e. they **permanently modify the returned value of `segment.stream()`** (which is cached in the segment object for performance reasons).
 
-A solution to call `segment.stream(reload=True)` that forces the complete reload of the stream from the database, or simply work on copies of those objects (which is generally faster), e.g.: 
+A solution is to call `segment.stream(reload=True)` that forces the complete reload of the stream from the database, or simply work on copies of those objects (which is generally faster), e.g.: 
 
 
 ```python
 def my_processing_function(segment, config):
     """simple processing function. Take the segment stream and remove its instrumental response"""
-    # COPY a trace, so that segment.stream() is not affected:
+    # Get ObsPy Trace object and make a COPY of IT:
     trace = segment.stream()[0].copy()
-    # Apply the same code as above, but on a copy:
+
+    # now, segment.stream()[0] and trace are two different objects.
+    # By just running the same code as in the previous processing function:
+    # we will remove the response to trace and preserve segment.stream()
+    # (but you can do also the other way around, depending on your needs)
     inventory = segment.inventory()
     trace_remresp = trace.remove_response(inventory)  # see caveat below
     return segment.id, segment.event.magnitude, segment.stream()[0], trace_remresp
@@ -155,7 +156,7 @@ for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dbur
 
 ## Iterating over selected segments<a name='iterating_over_selected_segments'></a>
 
-If you need even more customization, a more low-level approach consists of simply work iteratively on the selected segments via `get_segments`. This is basically what `imap` and `process` do under the hood with a given segments selection:
+Although builtin functions `imap` and `process` should fit most of the user needs, if you need even more customization, a more low-level approach consists of simply work iteratively on the selected segments via `get_segments`. This is basically what the two builtin functions do under the hood with a given segments selection:
 
 
 ```python
@@ -178,7 +179,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x1536beac0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x1586d47f0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
@@ -244,9 +245,9 @@ print(str(sta))
       segments
 
 
-Note that both objects have, among their related objects, a so-called back-reference `segments`. This is a list-like object of `Segment`s (among which the original `seg` object) and not a single entity, because by design one segment is always related to one event/station, whereas one event generates many segments at different station, and one station generates many segments at different events
+Note that both objects have, among their related objects, a so-called back-reference `segments`. This is a list-like object of `Segment`s (among which the original `seg` object) and not a single entity, because of a so-called "many-to-one" relationship: one segment is always related to one event/station, whereas one event generates many segments at different station, and one station generates many segments for different events.
 
-This extremely powerful feature connecting several entities effortless is a natural consequence of the database storage employed and it would not be easily achievable with a classical file system storage. Neverthless, it should be used with care with massive downloads (huge databases), as one might load in the `session` huge amount of data, causing memory overflows. A solution might be to call `session.expunge_all()` which remove all object instances from this Session (possibly freeing memory) or load only each object id, deferring the load of all other attributes from the database upon access, e.g.:
+This extremely powerful feature connecting several entities effortless is a natural consequence of being backed by  a relational database and it would be neearly impossible to get with a classical file system storage. Neverthless, it should be used with care with massive downloads, as one might load in the `session` huge amount of data, causing memory overflows. A solution might be to call from times to times `session.expunge_all()` which remove all object instances from the session (possibly freeing memory) or load only each object id, deferring the load of all other attributes from the database upon access, e.g.:
 
 
 ```python
@@ -278,6 +279,9 @@ segments = dct.segments.options(load_only('id')).all()
 # finally close session
 from stream2segment.process import close_session
 close_session(session)
+# If True is returned, the session and the database connection should be closed.
+# If you want to close the session only to free memory and reuse it later, call:
+# close_session(session, False)
 ```
 
 
