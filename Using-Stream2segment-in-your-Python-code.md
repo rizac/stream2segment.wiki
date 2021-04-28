@@ -132,8 +132,8 @@ def my_processing_function(segment, config):
     trace = segment.stream()[0].copy()
 
     # now, segment.stream()[0] and trace are two different objects.
-    # By just running the same code as in the previous processing function:
-    # we will remove the response to trace and preserve segment.stream()
+    # By just running the same code as in the previous processing function
+    # we will remove the response to `trace` and preserve `segment.stream()`
     # (but you can do also the other way around, depending on your needs)
     inventory = segment.inventory()
     trace_remresp = trace.remove_response(inventory)  # see caveat below
@@ -180,7 +180,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x156b5b7c0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x1574feb20> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
@@ -246,9 +246,9 @@ print(str(sta))
       segments
 
 
-Note that both objects have, among their related objects, a so-called back-reference `segments`. This is a list-like object of `Segment`s (among which the original `seg` object) and not a single entity, because of a so-called "many-to-one" relationship: one segment is always related to one event/station, whereas one event generates many segments at different station, and one station generates many segments for different events.
+Note that both objects have, among their related objects, a so-called back-reference `segments`. This is a list-like object of `Segment`s (among which the original `seg` object) and not a single entity because of a so-called "many-to-one" relationship: one segment is always related to one event/station, whereas one event generates many segments at different station, and one station generates many segments for different events.
 
-This extremely powerful feature connecting several entities effortless is a natural consequence of being backed by  a relational database and it would be neearly impossible to get with a classical file system storage. Neverthless, it should be used with care with massive downloads, as one might load in the `session` huge amount of data, causing memory overflows. A solution might be to call from times to times `session.expunge_all()` which remove all object instances from the session (possibly freeing memory) or load only each object id, deferring the load of all other attributes from the database upon access, e.g.:
+This extremely powerful feature connecting several entities effortless is a natural consequence of being backed by  a relational database and it would be nearly impossible to get with a classical file system storage. Neverthless, it should be used with care with massive downloads, as one might load in the `session` huge amount of data, causing memory overflows. A solution might be to call from times to times `session.expunge_all()` which remove all object instances from the session (possibly freeing memory) or load only each object id, deferring the load of all other attributes from the database upon access, e.g.:
 
 
 ```python
