@@ -37,14 +37,14 @@ from stream2segment.process import yaml_load
 # dburl = yaml_load(download_file.yaml)['dburl']
 ```
 
-or written here following the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls) as in this notebook, where we will use an example database (2 segments) available in the same directory of this notebook if you run the `s2s init` command. If you have problem loading the database, check the current working directory and be sure the databse is in it:
+or written here following the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls) as in this notebook, where we will use an example database (2 segments) available in the same directory of this notebook if you run the `s2s init` command. If you will have problem loading the database, check the current working directory and be sure the databse is in it:
 
 
 ```python
 # The database URL should be the parameter 'dburl' of the download configuration file.
 # Here we use an example database (2 segments) provided in the same directory of this notebook:
 import os
-dburl = 'sqlite:///' + os.path.join(os.getcwd(), 'jupyter.example.db')
+dburl = 'sqlite:///' + os.path.join(os.getcwd(), 'example.db.sqlite')
 ```
 
 ### Selection of segments
@@ -173,7 +173,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x160754670> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x158a857c0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
