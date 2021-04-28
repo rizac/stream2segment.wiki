@@ -19,7 +19,7 @@ from stream2segment.process import process, imap
 By running the command `s2s init` on the terminal, a fully documented Python module (`paramtable.py`) with a processing function called `main` is available. The function can be edited and used in two ways:
 
  - Produce the desired tabular output with the s2s process command (`s2s process -p paramtable.py ...`)
- - Run customized code by invoking the module as script (`python paramtable.py`), usually calling `imap` or `process` into the usual [`if __name__ == "__main__":` bolerplate code](https://docs.python.org/3/library/__main__.html)
+ - Run customized code by invoking the module as script (`python paramtable.py`. You must edit the smippet under `if __name__ == "__main__":` at the end of the module)
 
 **In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**, which is designed for other purposes. For instance, `imap` and `process` can be run with parallel sub-processes for faster execution, but we do not know how efficiently a Notebook handles multiprocessing. Moreover, they can show on the terminal a  progress bar with the % of task done and the estimated reamining time, quite useful for hours-long tasks, but the progressbar can not be dispolayed on a Notebook
 
@@ -99,7 +99,7 @@ def my_processing_function(segment, config):
 
 #### Handling exceptions
 
-Any exception raised in the processing function (including  any function called from it) will interrupt the whole processing routine with one special case: raising `stream2segment.process.SkipSegment` will cause the execution to resume from the next segment. 
+Any exception raised in the processing function (or any function called in it) will interrupt the whole processing routine with one special case: raising `stream2segment.process.SkipSegment` will cause the execution to resume from the next segment. 
 
 `SkipSegment` is raised by default when the segment waveform data or inventory are malformed  (i.e., when `segment.stream()` and `segment.inventory()` fail), but can be used also to skip a segment programmatically, e.g.:
 
@@ -198,7 +198,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x1568b0490> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x15c9d5460> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
@@ -298,9 +298,9 @@ segments = dct.segments.options(load_only('id')).all()
 # finally close session
 from stream2segment.process import close_session
 close_session(session)
-# If True is returned, the session and the database connection are now closed.
-# If you want to close the session only to reuse it later and free memeory, call:
-# close_session(session, False)
+# If close_session returns True, the session and the database connection are now closed.
+# If you want to close the session only (freeing memory but keeping the session reusable later):
+close_session(session, dispose_engine=False)
 ```
 
 
