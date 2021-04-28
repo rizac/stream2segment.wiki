@@ -1,4 +1,4 @@
-This notebook assumes you have already run the download subroutine (`s2s download -c <config_file.yaml>` on the terminal) and you desire to run custom processing on the downloaded segments
+This notebook assumes you have already run the download routine (`s2s download -c <config_file.yaml>` on the terminal) and you desire to run custom processing on the downloaded segments
 
 ## Table of contents
 
@@ -19,7 +19,7 @@ from stream2segment.process import process, imap
 By running the command `s2s init` on the terminal, a fully documented Python module (`paramtable.py`) with a processing function called `main` is available. The function can be edited and used in two ways:
 
  - Produce the desired tabular output with the s2s process command (`s2s process -p paramtable.py ...`)
- - Run customized code by invoking the module as script (`python paramtable.py`. You must edit the smippet under `if __name__ == "__main__":` at the end of the module)
+ - Run customized code by invoking the module as script (`python paramtable.py`. You must edit the code smippet under `if __name__ == "__main__":` at the end of the module)
 
 **In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**, which is designed for other purposes. For instance, `imap` and `process` can be run with parallel sub-processes for faster execution, but we do not know how efficiently a Notebook handles multiprocessing. Moreover, they can show on the terminal a  progress bar with the % of task done and the estimated reamining time, quite useful for hours-long tasks, but the progressbar can not be dispolayed on a Notebook
 
@@ -33,7 +33,7 @@ Regardless of your environment choice (terminal vs. notebook), a processing rout
     
 ### Database URL<a href=''>
 
-**DISCLAIMER: Pay attention when typing database URLs with passwords: avoid committing code with hard-coded sentitive information, try to avoid to type passwords on the terminal if you do not want them to be stored in the command history**
+**DISCLAIMER: Pay attention when typing database URLs with passwords: do not commit or distribute them, try to avoid to type them on the terminal (or otherwise delete the command history)**
 
 In most cases, the database where the data has been downloaded and ready needs a simple string URL. For simplicity, a database URL is usually extracted from the download configuration file:
 
@@ -198,7 +198,7 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x15c9d5460> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x15ec97fa0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
 In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
