@@ -264,7 +264,8 @@ Options:
   missing)
 
   --help
-  Show this message and exit.```
+  Show this message and exit.
+```
 </details>
 
 The download routine can be started by editing the parameters of the `download config` and running the relative command. The routine fetches the requested events and then searches for stations and channels available (in case of network error, the data is fetched from the database, if any): the corresponding parameter accepts FDSN compliant URLs or the special words “eida” or “iris”. The search of channels can be tuned with a parameter controlling the minimum sampling rate and with constraint parameters (network, station, location and channel) which additionally accept the leading character “!” representing exclusion (e.g. “!A*”). Note that a station is internally uniquely identified by the tuple (network code, station code, start time), meaning that the same physical station closed and re-opened later is saved as two different station entities in our database (this also allows to handle the relative inventories separately, which might be different). Note also that the same station  might be returned by more than one station web service: when providing "eida", being EIDA a federated organization of data centers, a so-called [Routing Service](https://www.orfeus-eu.org/data/eida/webservices/routing/) is used to map each station to a single data center URL. In any other case, station duplicates might unfortunately always be returned: Stream2segment simply ignores duplicated stations, keeping only the first fetched from the web service, in case. Then, if a station (or channel) is found on the database, the database station (or channel) will be used as segment metadata. This behaviour can be changed with the "update_metadata" parameter, usually in conjunction with the "inventory" parameter, to overwrite existing stations (and channels) on the database, and optionally their inventories (see `download config` documentation for details): this might be handy, e.g., if you perform several downloads with different web services and you want to force duplicated stations and channels to be fetched and saved from a specific "trusted" web service among them.
@@ -290,8 +291,8 @@ Fetching segments to process (please wait)
  ●●○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○   2%  18:40:43
 ```
 Terminal window excerpt of the processing routine (command `s2s process`)
-***
 
+***
 
 <details>
    <summary>Command details</summary>
@@ -363,9 +364,7 @@ Options:
 
   --help
   Show this message and exit.
-
 ```
-
 </details>
 
 Once downloaded, data can be processed by invoking the relative command (see above for details) which needs a user-defined `processing config` and a `processing module`, usually created by editing the  template files.
