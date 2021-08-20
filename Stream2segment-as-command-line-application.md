@@ -73,133 +73,198 @@ Terminal window excerpt of the download routine (command `s2s download`)
 
 ```console
 (env) user@sec48:s2s$ s2s download --help
-Usage: s2s download [OPTIONS]
+Usage: s2s download [options]
 
-  Downloads waveform data segments with metadata in a specified database. The config file (-c option, see
-  below) is the only required option. All other options, if provided, will overwrite the correspomding
-  value in the config file
+  Download waveform data segments and their metadata on a SQL database. NOTE: The
+  config file (-c option, see below) is the only required option. All other
+  options, if provided, will overwrite the corresponding value in the config file
+  (when providing negative numbers through the command line, you might need to
+  escape the minus sign)
 
 Options:
-  -c, --config FILE               The path to the configuration file in yaml format
-                                  (https://learn.getgrav.org/advanced/yaml).  [required]
-  -d, --dburl TEXT                Database url where to save data (currently supported are sqlite and
-                                  postgresql). We suggest sqlite for small to medium data sizes or enough
-                                  system RAM (as a rule of thumb: less than a million segments, or more than
-                                  8GB of RAM) and postgres otherwise (note that with postgres, the database
-                                  must have been created beforehand). If sqlite, just write the path to your
-                                  local file prefixed with 'sqlite:///' (e.g.,
-                                  'sqlite:////home/myfolder/db.sqlite'): non-absolute paths will be relative
-                                  to the config file path. If non-sqlite, the syntax is:
-                                  dialect+driver://username:password@host:port/database E.g.:
-                                  'postgresql://smith:Hw_6,@mymachine.example.org/mydb' (for info see:
-                                  http://docs.sqlalchemy.org/en/latest/core/engines.html#database-urls)
-  -es, --eventws TEXT             The event web service url to use. Supply a *full* url (up to and not
-                                  including the first query character '?') or a path to a local file. The
-                                  events list returned by the url or in the supplied file must be formatted
-                                  as specified in https://www.fdsn.org/webservices/FDSN-WS-
-                                  Specifications-1.1.pdf#page=16 or as isf
-                                  (http://www.isc.ac.uk/standards/isf/download/isf.pdf), although the latter
-                                  has limited support in this program (e.g., comments are not supported. Use
-                                  at your own risk).
+
+  -c, --config FILE
+  The path to the configuration file in yaml format
+  (https://learn.getgrav.org/advanced/yaml).  [required]
+
+  -d, --dburl TEXT
+  Database URL where to save data (currently supported are SQLite and Postgres).
+  We suggest sqlite for small to medium data sizes or enough system RAM (as a
+  rule of thumb: less than a million segments, and/or more than 8GB of RAM) and
+  postgres otherwise (note that with postgres, the database must have been
+  created beforehand). If sqlite, just write the path to your local file prefixed
+  with 'sqlite:///' (e.g., 'sqlite:////home/myfolder/db.sqlite'): non-absolute
+  paths will be relative to the config file path. If non-sqlite, the syntax is:
+  dialect+driver://username:password@host:port/database E.g.:
+  postgresql://smith:Hw_6,@mymachine.example.org/mydb (for info see:
+  http://docs.sqlalchemy.org/en/latest/core/engines.html#database-urls)
+
+  -es, --eventws TEXT
+  The event catalog in form of URL (event web service) or local file path. The
+  events list returned by the URL or in the supplied file must be formatted as
+  specified in https://www.fdsn.org/webservices/FDSN-WS-
+  Specifications-1.2.pdf#page=16 or in isf format
+  (http://www.isc.ac.uk/standards/isf/download/isf.pdf), although the latter has
+  limited support in this program (e.g., comments are not recognized. Use at your
+  own risk). IMPORTANT: when providing a file, the file name (not the full path)
+  will be used as catalog identifier: renaming the file and downloading again on
+  the same database will result in the events and their segments being saved
+  twice, most likely unnecessarily.
+
   -s, --start, --starttime DATE or DATETIME
-                                  Limit to events / datacenters / station / channels on or after the
-                                  specified start time. Specify a date or date-time in iso-format or an
-                                  integer >=0 to denote the number of days before today at midnight.
-                                  Example: start=1 and end=0 => fetch events occurred yesterday.
+  Limit to events / data centers / station / channels on or after the specified
+  start time. Specify an ISO-formatted date or date-time string, or an integer
+  >=0 to denote the number of days before today at midnight, e.g., start=1 and
+  end=0 means: fetch events occurred yesterday
+
   -e, --end, --endtime DATE or DATETIME
-                                  Limit to events / datacenters / station / channels on or before the
-                                  specified end time. Specify a date or date-time in iso-format or an
-                                  integer >=0 to denote the number of days before today at midnight.
-                                  Example: start=1 and end=0 => fetch events occurred yesterday.
+  Limit to events / data centers / station / channels on or before the specified
+  end time. Specify an ISO formatted date or date-time string, or an integer >=0
+  to denote the number of days before today at midnight, e.g., start=1 and end=0
+  means: fetch events occurred yesterday
+
   -n, --network, --networks, --net TEXT
-                                  Limit the search to the specified networks (see 'channel' parameter for
-                                  details).
+  Limit the search to the specified networks (see 'channel' parameter for
+  details)
+
   -z, --station, --stations, --sta TEXT
-                                  Limit the search to the specified stations (see 'channel' parameter for
-                                  details).
+  Limit the search to the specified stations (see 'channel' parameter for
+  details)
+
   -l, --location, --locations, --loc TEXT
-                                  Limit the search to the specified locations (see 'channel' parameter for
-                                  details).
+  Limit the search to the specified locations (see 'channel' parameter for
+  details)
+
   -k, --channel, --channels, --cha TEXT
-                                  Limit the search to the specified channels (if missing, defaults to '*',
-                                  i.e.: accept all channels) Wildcards '?' and '*' are recognized
-                                  (https://www.fdsn.org/webservices/FDSN-WS-Specifications-1.1.pdf), as well
-                                  as the operator '!' placed as first character to indicate logical NOT.
-                                  Example: "!B*,BBB" accepts all channels NOT starting with "B" OR the
-                                  channel "BBB"
-  -msr, --min-sample-rate FLOAT   Limit the search to channels with at least the following sample rate (in
-                                  Hz). The relative segments will *mot likely* (but not always) match the
-                                  channel sample rate. Set to 0 or negative number to ignore the sampling
-                                  rate
-  -ds, --dataws TEXT              Dataselect web service to use (url). It *must* be FDSN compliant (so that
-                                  the station URL can be retrieved automatically):
-                                  <site>/fdsnws/dataselect/<majorversion>/query. Examples:
-                                  https://service.iris.edu/fdsnws/dataselect/1/query or
-                                  service.iris.edu/fdsnws/dataselect/1/query  (scheme will default to
-                                  'http://'). An ending '/' or '?' will be removed from the url, if present.
-                                  You can also type two special values: "iris" (shortcut for:
-                                  https://service.iris.edu/fdsnws/dataselect/1/query) or "eida" (which will
-                                  automatically fetch data from the urls of all EIDA datacenters).
-  -t, --traveltimes-model TEXT    The model to be used to asses the travel times of a wave from the event
-                                  location to each station location. Type a string denoting a file name
-                                  (absolute path) of a custom model created by means of `s2s utils ttcreate`
-                                  or one of the 4 built-in models: ak135_ttp+: ak135 model precomputed for
-                                  all ttp+ phases (P wave arrivals) ak135_tts+: ak135 model precomputed for
-                                  all tts+ phases (S wave arrivals) iasp91_ttp+: iasp91 model precomputed
-                                  for all ttp+ phases (P wave arrivals) iasp91_tts+: iasp91 model
-                                  precomputed for all tts+ phases (S wave arrivals) For each segment, the
-                                  arrival time (travel time + event time) will be the pivot whereby the user
-                                  sets up the download time window (see also 'timespan').
-  -w, --timespan FLOAT...         The segment's time span (i.e., the data time window to download): specify
-                                  two positive floats denoting the minutes to account for before and after
-                                  the calculated arrival time. Note that 3.5 means 3 minutes 30 seconds, and
-                                  that each segment window will be eventually rounded to the nearest second.
+  Limit the search to the specified channels (if missing, defaults to '*', i.e.
+  fetch all channels). For info see https://www.fdsn.org/webservices/FDSN-WS-
+  Specifications-1.2.pdf. You can also filter out specific channels by placing
+  the special character "!" in front of them. This is a non standard FDSN syntax
+  implemented in this program only, and thus will be applied after the list of
+  channels is obtained. Consequently, pay attention to inconsistencies such as
+  "!B*,BHZ" that will first fetch all channels "BHZ" and then remove ("!") all
+  channels starting with "B" ("B*"), causing no channel to be selected.
+
+  -msr, --min-sample-rate FLOAT
+  Limit the search to channels with at least the following sample rate (in Hz).
+  The relative segments will most likely (but not always) match the channel
+  sample rate. Set to 0 or negative number to ignore the sampling rate
+
+  -ds, --dataws TEXT
+  List of URLs for downloading waveform data (data web services). All URLs must
+  be FDSN-compliant (e.g.: https://service.iris.edu/fdsnws/dataselect/1/query).
+  You can also type two special values: 1) "iris" (Incorporated Research
+  Institutions for Seismology), shortcut for the URL above or 2) "eida", shortcut
+  for several nodes - or data centers - of the European Integrated Data Archive.
+  Being FDSN compliant, all URLs are also used to fetch automatically the
+  stations and channels necessary for the waveforms download. This means that
+  when providing several URLs, station conflicts (e.g., the same station code
+  returned by more than one URL) might happen. The program tries to resolve
+  conflicts with a Routing service (for EIDA URLs) or by checking if the station
+  URL is saved on the database from a previous download. HOWEVER, PLEASE NOTE
+  that unresolved conflicts - albeit rare - will cause the station to be
+  discarded (the user will be notified in the log file) and all its available
+  waveforms not to be downloaded  [multi-param: can be provided several times]
+
+  -t, --traveltimes-model TEXT
+  The model to asses the travel time of a wave from the event location to a
+  station location, which will be used to get the segment arrival time (travel
+  time + event time) and eventually the segment time window to download (see also
+  `timespan`). Type one of the 4 built-in models: ak135_ttp+: ak135 model for all
+  ttp+ phases (P wave arrivals) ak135_tts+: ak135 model for all tts+ phases (S
+  wave arrivals) iasp91_ttp+: iasp91 model for all ttp+ phases (P wave arrivals)
+  iasp91_tts+: iasp91 model for all tts+ phases (S wave arrivals)
+
+  -w, --timespan FLOAT...
+  The segment's time span (i.e., the data time window to download): specify two
+  floats denoting the minutes to account for before and after the calculated
+  arrival time (negative numbers are allowed). Note that 3.5 means 3 minutes 30
+  seconds, and that each segment window will be eventually rounded to the nearest
+  second.
+
   -u, --update-metadata [true|false|only]
-                                  Update segments metadata, i.e. when fetching stations and channels, save
-                                  them to the database overwriting already saved stations and channels, if
-                                  present. When false, only new stations and channels will be saved to the
-                                  database. On a subsequent download, you can also provide "only" as value
-                                  (wihtout quotes) to update metadata only, skipping events and waveform
-                                  download: in this case the *only* parameters used will be 'dataws' (to get
-                                  the station web service(s)) and 'inventory' (to optionally re-download and
-                                  save all station inventories).
-  -r1, --retry-url-err            Try to download again already saved segments with no waveform data because
-                                  of a general url error (e.g., no internet connection, timeout, ...)
-  -r2, --retry-mseed-err          Try to download again already saved segments with no waveform data because
-                                  the response was malformed, i.e. not readable as MiniSeed
-  -r3, --retry-seg-not-found      Try to download again already saved segments with no waveform data because
-                                  not found in the response. This is NOT the case when the server returns no
-                                  data with an appropriate 'No Content' message, but when a successfull
-                                  multi-segment request returns some but not all requested segments: missing
-                                  segments will then belong to the "not found" category
-  -r4, --retry-client-err         Try to download again already saved segments with no waveform data because
-                                  of a client error (response code in [400,499])
-  -r5, --retry-server-err         Try to download again already saved segments with no waveform data because
-                                  of a server error (response code in [500,599])
-  -r6, --retry-timespan-err       Try to download again already saved segments with no waveform data because
-                                  the response data was completely outside the requested time span (see
-                                  'timespan' for details)
-  -i, --inventory                 Download station inventories (xml format). When true, you can control
-                                  whether or not to overwrite already saved inventories with
-                                  'update_metadata'.
-  -minlat, --minlatitude FLOAT    (event search parameter) Limit to events with a latitude larger than or
-                                  equal to the specified minimum
-  -maxlat, --maxlatitude FLOAT    (event search parameter) Limit to events with a latitude smaller than or
-                                  equal to the specified maximum
-  -minlon, --minlongitude FLOAT   (event search parameter) Limit to events with a longitude larger than or
-                                  equal to the specified minimum
-  -maxlon, --maxlongitude FLOAT   (event search parameter) Limit to events with a longitude smaller than or
-                                  equal to the specified maximum
-  --mindepth FLOAT                (event search parameter) Limit to events with depth more than the
-                                  specified minimum
-  --maxdepth FLOAT                (event search parameter) Limit to events with depth less than the
-                                  specified maximum
-  -minmag, --minmagnitude FLOAT   (event search parameter) Limit to events with a magnitude larger than the
-                                  specified minimum
-  -maxmag, --maxmagnitude FLOAT   (event search parameter) Limit to events with a magnitude smaller than the
-                                  specified maximum
-  --help                          Show this message and exit.
-```
+  Update segments metadata, i.e., overwrite the data of already saved stations
+  and channels, such as e.g., the channels sample rate, or the station
+  inventories (see also ‘inventory’ parameter). On a subsequent download, you can
+  also provide "only" as value (without quotes) to update metadata only, skipping
+  events and waveform download: in this case the only parameters used will be
+  'dataws' (to get the station web service(s)) and 'inventory' (to optionally re-
+  download and save all station inventories).
+
+  -r1, --retry-url-err
+  Retry already downloaded segments if the database reports that the previous
+  attempt was unsuccessful because of a general URL error (e.g., no internet
+  connection, timeout, ...)
+
+  -r2, --retry-mseed-err
+  Retry already downloaded segments if the database reports that the previous
+  attempt was unsuccessful because the waveform data was malformed, i.e. is not
+  readable as MiniSeed
+
+  -r3, --retry-seg-not-found
+  Retry already downloaded segments if the database reports that the previous
+  attempt was unsuccessful because no data could be found. This typically happens
+  when a single request of several waveform segments to a server gets in response
+  only some of them, with no clue about the missing ones, which are then "marked"
+  as "not found"
+
+  -r4, --retry-client-err
+  Retry already downloaded segments if the database reports that the previous
+  attempt was unsuccessful because of a client (i.e., stream2segment) request
+  error
+
+  -r5, --retry-server-err
+  Retry already downloaded segments if the database reports that the previous
+  attempt was unsuccessful because of a server (see `dataws`) response error
+
+  -r6, --retry-timespan-err
+  Retry already downloaded segments if the database reports that the previous
+  attempt was unsuccessful because received data was completely outside the
+  requested time window (see 'timespan' for details)
+
+  -i, --inventory
+  Download station inventories (xml format). Already saved inventories will be
+  overwritten according to ‘update_metadata’
+
+  -minlat, --minlatitude FLOAT
+  (event search parameter) Limit to events with a latitude larger than or equal
+  to the specified minimum
+
+  -maxlat, --maxlatitude FLOAT
+  (event search parameter) Limit to events with a latitude smaller than or equal
+  to the specified maximum
+
+  -minlon, --minlongitude FLOAT
+  (event search parameter) Limit to events with a longitude larger than or equal
+  to the specified minimum
+
+  -maxlon, --maxlongitude FLOAT
+  (event search parameter) Limit to events with a longitude smaller than or equal
+  to the specified maximum
+
+  --mindepth FLOAT
+  (event search parameter) Limit to events with depth more than the specified
+  minimum
+
+  --maxdepth FLOAT
+  (event search parameter) Limit to events with depth less than the specified
+  maximum
+
+  -minmag, --minmagnitude FLOAT
+  (event search parameter) Limit to events with a magnitude larger than the
+  specified minimum
+
+  -maxmag, --maxmagnitude FLOAT
+  (event search parameter) Limit to events with a magnitude smaller than the
+  specified maximum
+
+  --print-config-only
+  Do not execute any download, but print the final YAML created by merging the
+  provided yaml file with the command line parameters (default False when
+  missing)
+
+  --help
+  Show this message and exit.```
 </details>
 
 The download routine can be started by editing the parameters of the `download config` and running the relative command. The routine fetches the requested events and then searches for stations and channels available (in case of network error, the data is fetched from the database, if any): the corresponding parameter accepts FDSN compliant URLs or the special words “eida” or “iris”. The search of channels can be tuned with a parameter controlling the minimum sampling rate and with constraint parameters (network, station, location and channel) which additionally accept the leading character “!” representing exclusion (e.g. “!A*”). Note that a station is internally uniquely identified by the tuple (network code, station code, start time), meaning that the same physical station closed and re-opened later is saved as two different station entities in our database (this also allows to handle the relative inventories separately, which might be different). Note also that the same station  might be returned by more than one station web service: when providing "eida", being EIDA a federated organization of data centers, a so-called [Routing Service](https://www.orfeus-eu.org/data/eida/webservices/routing/) is used to map each station to a single data center URL. In any other case, station duplicates might unfortunately always be returned: Stream2segment simply ignores duplicated stations, keeping only the first fetched from the web service, in case. Then, if a station (or channel) is found on the database, the database station (or channel) will be used as segment metadata. This behaviour can be changed with the "update_metadata" parameter, usually in conjunction with the "inventory" parameter, to overwrite existing stations (and channels) on the database, and optionally their inventories (see `download config` documentation for details): this might be handy, e.g., if you perform several downloads with different web services and you want to force duplicated stations and channels to be fetched and saved from a specific "trusted" web service among them.
@@ -233,42 +298,71 @@ Terminal window excerpt of the processing routine (command `s2s process`)
 
 ```console
 (env) user@sec48:s2s$ s2s process --help
-Usage: s2s process [OPTIONS] [OUTFILE]
+Usage: s2s process [options] [OUTFILE]
 
-  Processes downloaded waveform data segments via a custom python file and a configuration file.
+  Process downloaded waveform data segments via a custom python file and a
+  configuration file.
 
-  [OUTFILE] (optional): the path of the CSV or HDF file where the output of the user-defined processing
-  function F will be written to (generally, one row per processed segment). The given file extension will
-  denote the type of output (.h5, .hdf5, .hdf for HDF files, anything else: CSV). All logging information,
-  errors or warnings will be written to the file [OUTFILE].[now].log (where [now] denotes the execution
-  date-time, in iso format UTC). If this argument is missing, then the output of F (if any) will be
-  discarded, and all logging messages will be saved to the file [pyfile].[now].log
+  [OUTFILE] (optional): the path of the tabular file (CSV or HDF) where the
+  output of the user-defined processing function will be written to (generally,
+  one row per processed segment. If this argument is missing, then any output of
+  the processing function will be ignored). The tabular format will be inferred
+  from the file extension provided (.h5, .hdf5, .hdf for HDF files, anything
+  else: CSV). All information, errors or warnings will be logged to the file
+  [OUTFILE].[now].log (where [now] denotes the execution date and time. If no
+  output file is provided, [OUTFILE] will be replaced with [pyfile])
 
 Options:
-  -d, --dburl TEXT or PATH      Database url where data has been saved. It can also be the path of a yaml
-                                file containing the property 'dburl' (e.g., the config file used for
-                                downloading)  [required]
-  -c, --config FILE             The path to the configuration file in yaml format
-                                (https://learn.getgrav.org/advanced/yaml).  [required]
-  -p, --pyfile FILE             The path to the python file where the user-defined processing function is
-                                implemented. The function will be called iteratively on each segment
-                                selected in the config file  [required]
-  -f, --funcname TEXT           The name of the user-defined processing function in the given python file.
-                                Optional: defaults to 'main' when missing
-  -a, --append                  Append results to the output file (this flag is ignored if no output file is
-                                provided. The output file will be scanned to detect already processed
-                                segments and skip them: for huge files, this might be time-consuming). When
-                                missing, it defaults to false, meaning that an output file, if provided,
-                                will be overwritten if it exists
-  --no-prompt                   Do not prompt the user when attempting to overwrite an existing output file.
-                                This flag is false by default, i.e. the user will be asked for  confirmation
-                                before overwriting an existing file. This flag is ignored if no output file
-                                is provided, or the 'append' flag is given
-  -mp, --multi-process          Use parallel sub-processes to speed up the execution. When missing, it
-                                defaults to false
-  -np, --num-processes INTEGER  The number of sub-processes. If missing, it is set as the the number of CPUs
-                                in the system. This option is ignored if --multi-process is not given
-  --help                        Show this message and exit.
+
+  -d, --dburl TEXT or PATH
+  Database URL where data has been saved. It can also be the path of a YAML file
+  with the property 'dburl' (e.g., the config file used for downloading).
+  WARNING: if the URL contains passwords it is safer to use a file instead of
+  typing the URL on the terminal  [required]
+
+  -c, --config FILE
+  The path to the configuration file in yaml format
+  (https://learn.getgrav.org/advanced/yaml).  [required]
+
+  -p, --pyfile FILE
+  The path to the Python file where the user-defined processing function is
+  implemented. The function will be called iteratively on each segment selected
+  in the config file  [required]
+
+  -f, --funcname TEXT
+  The name of the user-defined processing function in the given python file.
+  Defaults to 'main' when missing
+
+  -a, --append
+  Append results to the output file (this flag is ignored if no output file is
+  provided. The output file will be scanned to detect already processed segments
+  and skip them: for huge files, this might be time-consuming). When missing, it
+  defaults to false, meaning that an output file, if provided, will be
+  overwritten if it exists
+
+  --no-prompt
+  Do not prompt the user when attempting to overwrite an existing output file.
+  This flag is false by default, i.e. the user will be asked for confirmation
+  before overwriting an existing file. This flag is ignored if no output file is
+  provided, or the 'append' flag is given
+
+  -mp, --multi-process
+  Use parallel sub-processes to speed up the execution. When missing, it defaults
+  to false
+
+  -np, --num-processes INTEGER
+  The number of sub-processes. If missing, it is set as the the number of CPUs in
+  the system. This option is ignored if --multi-process is not given
+
+  --logfile TEXT
+  The path of the log file to record processing information such as skipped
+  segments errors. When missing, it is set as the output file path suffixed with
+  a timestamp to avoid conflicts and extension '.log' (if no output file is
+  given, the Python file is used as base path). Provide 'skip' (with no quotes)
+  to disable logging
+
+  --help
+  Show this message and exit.
 ```
 </details>
 
@@ -282,7 +376,7 @@ The `processing module` is a Python module with a single mandatory function:
 def main(segment, config)
 ```
 
-which will define the code to be executed on each selected segment. If the optional `output_file` argument is provided, the function might return a list or dictionary of values which will be written as row of the CSV/HDF file. Nevertheless, there are no restrictions on what can be implemented: the idea of the `processing module` is simply to release the user from all unnecessary burden, and provide the flexibility of RDBMS with no need of SQL knowledge. Everything implemented in the `processing config` is exposed to the user via the `config` argument in the form of a Python dictionary, whereas the `segment` argument is a simple Python object representing the currently processed segment. Its attributes return all sort of segment's data (e.g. `segment.arrival_time`, `segment.max_duration_ratio`, `segment.has_data`) including related database entities (e.g., `segment.event`, `segment.station`) in the form of other Python objects. Also provided are several methods (e.g., `segment.stream()`, `segment.inventory()`) returning objects for working with [ObSpy](https://github.com/obspy/obspy/wiki).
+which will define the code to be executed on each selected segment. If the optional `output_file` argument is provided, the function might return a list or dictionary of values which will be written as row of the CSV/HDF file. Nevertheless, there are no restrictions on what can be implemented: the idea of the `processing module` is simply to release the user from all unnecessary burden, and provide the flexibility of RDBMS with no need of SQL knowledge. Everything implemented in the `processing config` is exposed to the user via the `config` argument in the form of a Python dictionary, whereas the `segment` argument is a simple Python object representing the currently processed segment: for details, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object).
 
 A documented list of all these properties is provided in all templates generated with [`s2s init`](#Initializing). Stream2segment implements also several math utilities and functions, which can be listed and printed on the screen via the command [`s2s utils mathinfo`](#Utilities). All functions are a complement to the rich set of utilities of the ObsPy library (installed with the package). The user can also execute the whole process subroutine into several Python sub-processes to fully leverage multiple processors on a given machine.
 
@@ -301,25 +395,29 @@ Terminal window commands for showing the GUI in the user's browser (see image be
 <summary>Command details</summary>
 
 ```
-s2s show [OPTIONS]
+(env) user@sec48:s2s$ s2s show --help
+Usage: s2s show [options]
 
-  Shows raw and processed downloaded waveform's plots in a browser
+  Show waveform plots and metadata in the browser, customizable with user-defined
+  configuration and custom Plots
 
 Options:
-  -d, --dburl TEXT or PATH  Database url where to save data (currently supported are sqlite and postgresql.
-                            If postgres, the database must have been created beforehand). If sqlite, just
-                            write the path to your local file prefixed with 'sqlite:///' (e.g.,
-                            'sqlite:////home/myfolder/db.sqlite'): non-absolute paths will be relative to
-                            the config file they are written in. If non-sqlite, the syntax is:
-                            dialect+driver://username:password@host:port/database E.g.:
-                            'postgresql://smith:Hw_6,@mymachine.example.org/mydb' (for info see:
-                            http://docs.sqlalchemy.org/en/latest/core/engines.html#database-urls). It can
-                            also be the path of a yaml file containing the property 'dburl' (e.g., the
-                            config file used for downloading)  [required]
-  -c, --configfile FILE     Optional: The path to the configuration file in yaml format
-                            (https://learn.getgrav.org/advanced/yaml).
-  -p, --pyfile FILE         Optional: The path to the python file with the plot functions implemented
-  --help                    Show this message and exit.
+
+  -d, --dburl TEXT or PATH
+  Database URL where data has been saved. It can also be the path of a YAML file
+  with the property 'dburl' (e.g., the config file used for downloading).
+  WARNING: if the URL contains passwords it is safer to use a file instead of
+  typing the URL on the terminal  [required]
+
+  -c, --configfile FILE
+  Optional: The path to the configuration file in yaml format
+  (https://learn.getgrav.org/advanced/yaml).
+
+  -p, --pyfile FILE
+  Optional: The path to the Python file with the plot functions implemented
+
+  --help
+  Show this message and exit.
 ```
 </details>
 
@@ -338,29 +436,74 @@ The `processing config` will define several parameters which will customize the 
 
 ## Utilities
 
-Finally, stream2segment implements several utilities whose commands are detailed below.
+Finally, stream2segment implements several utilities whose commands are detailed below, with the
+main `s2s --help` command
 
 <details>
 <summary>Command details</summary>
 
-```Usage: s2s utils [OPTIONS] COMMAND [ARGS]...
+```console
+(env) user@sec48:s2s$ s2s show --help
+Usage: s2s  [command] [args]...
 
-Options:
-  --help  Show this message and exit.
+Stream2segment is a program to download, process, visualize or annotate massive
+  amounts of event-based seismic waveform segments and their metadata.
 
 Commands:
-  ddrop     Drop (delete) download executions and all associated segments
-  dreport   Return download information for inspection
-  dstats    Produce download summary statistics in either plain text or html
-            format
-  mathinfo  Print on screen quick help on stream2segment built-in math
-            functions
+
+  init
+  Usage: s2s init [options] OUTDIR
+  Create working example files with documentation to start downloading and
+  processing data
+
+  download
+  Usage: s2s download [options]
+  Download waveform data segments saving data into an SQL database
+
+  process
+  Usage: s2s process [options] [OUTFILE]
+  Process downloaded waveform data segments by executing custom code on a user-
+  defined selection of segments
+
+  show
+  Usage: s2s show [options]
+  Show waveform plots and metadata in the browser
+
+  dl
+  Downloaded data analysis and inspection (command group). Subcommands:
+
+    stats
+    Usage: s2s dl stats [options] [DOWNLOAD_INDICES]...
+    Produce download statistics in either plain text or html format
+
+    summary
+    Usage: s2s dl summary [options] [DOWNLOAD_INDICES]...
+    Show short summary of the given download execution(s)
+
+    log
+    Usage: s2s dl log [options] [DOWNLOAD_INDICES]...
+    Show the log file content of the given download execution(s)
+
+    config
+    Usage: s2s dl config [options] [DOWNLOAD_INDICES]...
+    Show the YAML config of the given download execution(s)
+
+  db
+  Database management (command group). Subcommands:
+
+    drop
+    Usage: s2s db drop [options]
+    Drop (delete) download executions and all associated segments
+
+    classlabel
+    Usage: s2s db classlabel [options]
+    Add/rename/delete class labels from the database
 ```
 </details>
 
 ***
 
-![The dynamic HTML page produced with the dstats command](https://geofon.gfz-potsdam.de/software/stream2segment/s2s_dinfogui.png)
-The dynamic HTML page produced with the `dstats` command (image linked from https://geofon.gfz-potsdam.de/software/stream2segment/)
+![The dynamic HTML page produced with the `s2s dl stats` command](https://geofon.gfz-potsdam.de/software/stream2segment/s2s_dinfogui.png)
+The dynamic HTML page produced with the `s2s dl stats` command (image linked from https://geofon.gfz-potsdam.de/software/stream2segment/)
 
 ***
