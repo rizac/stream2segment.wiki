@@ -363,7 +363,9 @@ Options:
 
   --help
   Show this message and exit.
+
 ```
+
 </details>
 
 Once downloaded, data can be processed by invoking the relative command (see above for details) which needs a user-defined `processing config` and a `processing module`, usually created by editing the  template files.
