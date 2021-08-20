@@ -4,4 +4,4 @@ Stream2segment is a program to download, process and visualize event-based seism
 
 It can be used as:
  - [Command line application](Stream2segment-as-command-line-application)
- - [Library inside custom Python code (e.g. Jupyter Notebook)](using-stream2segment-in-your-python-code) to work with a database of already downloaded segments
+ - [Library inside custom Python code (e.g. Jupyter Notebook)](Using-Stream2segment-in-your-Python-code) to work with a database of already downloaded segments
