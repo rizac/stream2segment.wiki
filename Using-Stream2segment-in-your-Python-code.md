@@ -21,11 +21,11 @@ By running the command `s2s init` on the terminal, a fully documented Python mod
  - Produce the desired tabular output with the s2s process command (`s2s process -p paramtable.py ...`)
  - Run customized code by invoking the module as script (`python paramtable.py`. You must edit the code smippet under `if __name__ == "__main__":` at the end of the module)
 
-**In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**, which is designed for other purposes. For instance, `imap` and `process` can be run with parallel sub-processes for faster execution, but we do not know how efficiently a Notebook handles multiprocessing. Moreover, they can show on the terminal a  progress bar with the % of task done and the estimated reamining time, quite useful for hours-long tasks, but the progressbar can not be dispolayed on a Notebook
+**In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**, which is designed for other purposes. For instance, `imap` and `process` can be run with parallel sub-processes for faster execution and show a progress bar with the % of task done and the estimated remaining time, all things a notebook is not designed for, and thus hard to get within it.
 
 ## Writing a custom processing routine
 
-Regardless of your environment choice (terminal vs. notebook), a processing routine always involves the same operations: 
+Nevertheless, regardless of your environment choice (terminal vs. notebook), a processing routine always involves the same operations: 
 
 - Connect to a database
 - Select which segments to fetch
@@ -44,7 +44,7 @@ from stream2segment.process import yaml_load
 # dburl = yaml_load(download_file.yaml)['dburl']
 ```
 
-In this notebook, where we will use an example database (2 segments) available in the same directory of this notebook if you run the `s2s init` command. If you will have problem later accessing the database, check the current working directory and be sure the databse is in it. A database URL can be written according to the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls):
+In this notebook we will use an example database (2 segments). If you are running this notebook locally on your computer and have problem accessing the database, check the current working directory and be sure the databse is in it (see the `s2s init` command for details). A database URL can be written according to the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls):
 
 
 ```python
@@ -54,12 +54,10 @@ dburl = 'sqlite:///' + os.path.join(os.getcwd(), 'example.db.sqlite')
 
 ### Selection of segments
 
-The selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute (for details on the segment object and its attributes, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object))
+The selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute (for details on the segment object and its attributes, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object)). Each expression must be given **as string**:
 
 
 ```python
-from stream2segment.process import Segment, get_segments
-
 # create the selection dict. This dict select a single segment (id=2) for illustrative purposes:
 segments_selection = {
   'has_data': 'true',
@@ -74,13 +72,6 @@ segments_selection = {
   # event.longitude: "[-11, 24]"
 }
 ```
-
-`get_segments` also accepts two keyword arguments to tune the query performances and specify which table columns to load or NOT to load:
-```
-get_segments(..., load_only="id")  # load only the id of the segments
-get_segments(..., defer="data")  # **avoid** loading the waveform data of the segments
-```
-Both arguments also accept a list of strings or `Segment` attributes. Note that a Segment attribute not loaded is still accessible, e.g. `Segment.data` in the second example works normally, but it will cause an additional database query the first time it is performed.
 
 ### Processing function<a name='pyfunc'></a>
 
@@ -182,16 +173,24 @@ for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dbur
 
 ## Iterating over selected segments<a name='iterating_over_selected_segments'></a>
 
-Although builtin functions `imap` and `process` should fit most of the user needs, if you need even more customization, a more low-level approach consists of simply work iteratively on the selected segments via `get_segments`. This is basically what the two builtin functions do under the hood with a given segments selection:
+Although builtin functions `imap` and `process` should fit most of the user needs, if you need even more customization, a more low-level approach consists of simply work iteratively on the selected segments via `get_segments`, which is basically what the two builtin functions do under the hood with a given segments selection:
 
 
 ```python
-from stream2segment.process import get_session, get_segments
+from stream2segment.process import get_segments
 
 for seg in get_segments(dburl, segments_selection):
     # do your work here... In this case, with the first segment `seg` just loaded, simply exit the loop:
     break
 ```
+
+`get_segments` also accepts two keyword arguments to tune the query performances and specify which table columns to load or NOT to load:
+```
+get_segments(..., load_only="id")  # load only the id of the segments
+get_segments(..., defer="data")  # **avoid** loading the waveform data of the segments
+```
+Both arguments also accept a list of strings or `Segment` attributes. Note that a Segment attribute not loaded is still accessible, e.g. `Segment.data` in the second example works normally, but it will cause an additional database query the first time it is performed.
+
 
 `get_segments` opens a database session, yields selected segments and closes the session afterwards. A [database session](https://docs.sqlalchemy.org/en/13/orm/session_basics.html) is an object that establishes all conversations with the database and represents a "holding zone"  for all the objects which you’ve loaded or associated with it during its lifespan.
 
