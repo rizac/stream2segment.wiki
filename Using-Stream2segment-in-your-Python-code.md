@@ -75,6 +75,13 @@ segments_selection = {
 }
 ```
 
+`get_segments` also accepts two keyword arguments to tune the query performances and specify which table columns to load or NOT to load:
+```
+get_segments(..., load_only="id")  # load only the id of the segments
+get_segments(..., defer="data")  # **avoid** loading the waveform data of the segments
+```
+Both arguments also accept a list of strings or `Segment` attributes. Note that a Segment attribute not loaded is still accessible, e.g. `Segment.data` in the second example works normally, but it will cause an additional database query the first time it is performed.
+
 ### Processing function<a name='pyfunc'></a>
 
 A processing function has signature (arguments) `(segment, config)` where the first argument is a [segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object) and the second is a custom dictionary of argument that can be passed to `imap` and `process` (in this example, we will not provide any config, thus the second argument will not be used).
@@ -270,23 +277,23 @@ This extremely powerful feature connecting several entities effortless is a natu
 
 
 ```python
-from sqlalchemy.orm import load_only
+from stream2segment import orm
 
 evt = seg.event
 # load event related segments (*risk of memory overflow: low):
-segments = evt.segments.options(load_only('id')).all()
+segments = evt.segments.options(orm.load_only('id')).all()
 
 cha = seg.channel
 # load channel related segments (*risk of memory overflow: medium):
-segments = cha.segments.options(load_only('id')).all()
+segments = cha.segments.options(orm.load_only('id')).all()
 
 sta = seg.station
 # load station related segments (*risk of memory overflow: high):
-segments = sta.segments.options(load_only('id')).all()
+segments = sta.segments.options(orm.load_only('id')).all()
 
 dct = seg.datacenter
 # load data center (e.g. IRIS) related segments (*risk of memory overflow: very high):
-segments = dct.segments.options(load_only('id')).all()
+segments = dct.segments.options(orm.load_only('id')).all()
 ```
 
 \* The levels of risk reported are just heuristically estimated and have to be considered reliable only relative to each other (an event has almost certainly less related segments than a channel, which has almost certainly less related segments than a station, and so on)
