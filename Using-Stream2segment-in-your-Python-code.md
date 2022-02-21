@@ -276,7 +276,7 @@ This extremely powerful feature connecting several entities effortless is a natu
 
 
 ```python
-from stream2segment import orm
+from stream2segment.process import orm
 
 evt = seg.event
 # load event related segments (*risk of memory overflow: low):
