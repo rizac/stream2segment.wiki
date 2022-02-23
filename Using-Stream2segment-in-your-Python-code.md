@@ -185,11 +185,13 @@ for seg in get_segments(dburl, segments_selection):
 ```
 
 `get_segments` also accepts two keyword arguments to tune the query performances and specify which table columns to load or NOT to load:
-```
+
+```python
 get_segments(..., load_only="id")  # load only the id of the segments
 get_segments(..., defer="data")  # **avoid** loading the waveform data of the segments
 ```
-Both arguments also accept a list of strings or `Segment` attributes. Note that a Segment attribute not loaded is still accessible, e.g. `Segment.data` in the second example works normally, but it will cause an additional database query the first time it is performed.
+
+Both arguments accept strings (as in the snippet above), list of strings or `Segment` attributes. Note that a `Segment` attribute not loaded is still accessible, e.g. `Segment.data` in the second example works normally, but it will cause an additional database query the first time it is performed.
 
 
 `get_segments` opens a database session, yields selected segments and closes the session afterwards. A [database session](https://docs.sqlalchemy.org/en/13/orm/session_basics.html) is an object that establishes all conversations with the database and represents a "holding zone"  for all the objects which you’ve loaded or associated with it during its lifespan.
