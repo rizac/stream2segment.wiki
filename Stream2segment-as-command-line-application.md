@@ -1,5 +1,6 @@
 Stream2segment is a program to download, process and visualize event-based seismic waveform data (segments). It is particularly dedicated and optimized to the task of managing huge amounts of relatively short segments. 
 
+<!--
 Stream2segment is based on template files. Hereafter, we will refer to:
 
  * `download config` (file name convention: `download.yaml`): the file used to define the parameters for the download subroutine, including the database URL where to save the data. Currently supported are PostgreSQL (installable locally or remotely) and SQLite, which saves all data in a single portable local file
@@ -7,8 +8,9 @@ Stream2segment is based on template files. Hereafter, we will refer to:
   * `processing config` (file name convention: `processing.yaml`): the (optional) configuration file of the `processing module` where the user implements all parameters needed to be passed therein (including which segments to process)
 
 All configuration files are in YAML syntax, a human-readable data serialization language. Both download and processing subroutines feature a logging system printing relevant information to file or database, can be gracefully stopped at any moment with the CTRL+C key (in the download phase, a further download with the same parameter set will start from the beginning, but segments downloaded before the interruption will not be downloaded again). Finally, both download and processing subroutines display a progress bar with the available remaining time (more reliable during processing than during download, but nevertheless very useful for a rough estimation also in the latter case). In a potentially days long execution, these features are particularly useful.
+-->
 
-Stream2segment is a command line application invokable by opening a terminal and typing `s2s` or `stream2segment` followed by a specific command representing a specific tasks (`s2s download`, `s2s process` and so on). The list of available commands are described below.
+Stream2segment is also a command line application invokable by opening a terminal and typing `s2s` or `stream2segment` followed by a specific command representing a specific tasks (type `s2s --help` for details).
 
 Before running any command below, if you installed the program in a Python virtual environment (*hopefully you did*), remember to **activate the virtual environment first**. For instance, if the virtual environment is installed inside the package folder, move (`cd` on a terminal) to the stream2segment folder and type:
 ```
@@ -35,7 +37,7 @@ Options:
 ```
 </details>
 
-The initial step is to create in a specified directory the template files. The specific command will generate one jupyter notebook with examples, one `download config` and two `processing module`s (with their `processing config`s) for two common cases of processing (in future versions, we plan to increase the amount of processing files in order to increase the use case coverage). Any implementation detail not mentioned in this section is provided in the template files. 
+The initial step is to create in a specified directory the template files. The specific command will generate one Jupyter notebook with examples, one `download config`, two Python modules (with their YAML config) for processing downloaded data, and for displaying custom plots in the GUI. All files are documented and can be easily customized, or used as template for custom processing and visualization. 
 
 ## Downloading
 
@@ -424,7 +426,7 @@ Options:
 ```
 </details>
 
-Stream2segment can also visualize processed (or raw) data and meta-data in a GUI (remotely as web portal or locally in the web browser) with any kind of user-implemented plots. The visualization subroutine is somehow related to the processing, as in many cases a user might want to use it to debug or inspect the processing results. Therefore, the GUI can be opened via the relative command (see above for details) with the same arguments used for processing.
+Stream2segment can also visualize processed (or raw) data and meta-data in a GUI (remotely as web portal or locally in the web browser) with any kind of user-implemented plots.
 
 ***
 
@@ -433,9 +435,9 @@ The GUI (image linked from https://geofon.gfz-potsdam.de/software/stream2segment
 
 ***
 
-In this case, `processing module` will define the the plots to be visualized via a decorator `@gui.plot` attachable to any user-defined function, and an optional pre-processing function via the decorator `@gui.preprocess`. Both functions share the same signature of the `main` function defined above and should return data displayable as a plot (e.g., numeric arrays).
+The GUI can be customized with user-defined plots to be implemented in the relative Python module (option `-p`) via a decorator `@gui.plot` attachable to any user-defined function, and an optional pre-processing function via the decorator `@gui.preprocess`.
 
-The `processing config` will define several parameters which will customize the GUI: e.g., define the segment's signal and noise windows, or the labels (displayed via check boxes) for annotating segments in the framework of supervised machine learning applications, or to simply assign categories which will be saved to the database and can be then selected to process segments subsets).
+In addition, an optional `config` in YAML syntax will define several parameters which will customize the GUI anbd will be available in any function of the relative Python module
 
 ## Utilities
 
