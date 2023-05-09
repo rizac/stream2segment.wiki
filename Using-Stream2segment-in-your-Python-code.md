@@ -3,8 +3,9 @@ This notebook assumes you have already run the download routine (`s2s download -
 ## Table of contents
 
 - [Introduction](#introduction)
-- [Writing a custom processing routine](#writing-a-custom-processing-routine)
+- [Writing a custom processing routine with `imap`](#writing-a-custom-processing-routine-with-imap)
 - [Iterating over selected segments](#iterating-over-selected-segments)
+- [Accessing to the db (low level approach)](#accessing-the-db-low-level-approach)
 
 ## Introduction
 
@@ -16,16 +17,13 @@ from stream2segment.process import process, imap
 # you can type help(process) or help(imap) for documentation
 ```
 
-By running the command `s2s init` on the terminal, a fully documented Python module (`paramtable.py`) with a processing function called `main` is available. The function can be edited and used in two ways:
+**Note**: By running the command `s2s init` on the terminal, a fully documented Python module (`paramtable.py`) with a processing function called `main` is available. The function can be edited and used  to run customized code by invoking the module as script (`python paramtable.py`. You must edit the code smippet under `if __name__ == "__main__":` at the end of the module)
 
- - Produce the desired tabular output with the s2s process command (`s2s process -p paramtable.py ...`)
- - Run customized code by invoking the module as script (`python paramtable.py`. You must edit the code smippet under `if __name__ == "__main__":` at the end of the module)
+**In general, and especially for big data processing, this is the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**, which is designed for other purposes. For instance, `imap` and `process` can be run with parallel sub-processes for faster execution, but we do not know how efficiently a Notebook handles multiprocessing. Moreover, they can show on the terminal a  progress bar with the % of task done and the estimated reamining time, quite useful for hours-long tasks, but the progressbar can not be dispolayed on a Notebook
 
-**In general, and especially for big data processing, these are the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**, which is designed for other purposes. For instance, `imap` and `process` can be run with parallel sub-processes for faster execution and show a progress bar with the % of task done and the estimated remaining time, all things a notebook is not designed for, and thus hard to get within it.
+## Writing a custom processing routine with imap
 
-## Writing a custom processing routine
-
-Nevertheless, regardless of your environment choice (terminal vs. notebook), a processing routine always involves the same operations: 
+Regardless of your environment choice (terminal vs. notebook), a processing routine always involves the same operations: 
 
 - Connect to a database
 - Select which segments to fetch
@@ -44,23 +42,26 @@ from stream2segment.process import yaml_load
 # dburl = yaml_load(download_file.yaml)['dburl']
 ```
 
-In this notebook we will use an example database (2 segments). If you are running this notebook locally on your computer and have problem accessing the database, check the current working directory and be sure the databse is in it (see the `s2s init` command for details). A database URL can be written according to the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls):
+In this notebook, where we will use an example database (2 segments) available in the same directory of this notebook if you run the `s2s init` command. If you will have problem later accessing the database, check the current working directory and be sure the databse is in it. A database URL can be written according to the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls):
 
 
 ```python
 import os
-dburl = 'sqlite:///' + os.path.join(os.getcwd(), 'example.db.sqlite')
+dbfile = os.path.join(os.getcwd(), 'example.db.sqlite')
+assert os.path.isfile(dbfile), "Db file not found, please execute this notebook from within the db the directory"
+dburl = 'sqlite:///' + dbfile
+# print(dburl)
 ```
 
 ### Selection of segments
 
-The selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute (for details on the segment object and its attributes, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object)). Each expression must be given **as string**:
+The selection of suitable segments is performed by creating a `dict` mapping one or more Segment attributes to a selection expression for that attribute (for details on the segment object and its attributes, see [the segment object](https://github.com/rizac/stream2segment/wiki/the-segment-object))
 
 
 ```python
 # create the selection dict. This dict select a single segment (id=2) for illustrative purposes:
 segments_selection = {
-  'has_data': 'true',
+  'has_valid_data': 'true',
   'maxgap_numsamples': '[-0.5, 0.5]',
   'event_distance_deg': '[70, 80]'
   # other optional attributes (see cheatsheet below for details):
@@ -106,6 +107,7 @@ Any exception raised in the processing function (or any function called in it) w
 from stream2segment.process import SkipSegment
 
 def my_processing_function_raising(segment, config):
+    print('what')
     if segment.sample_rate < 30: 
         raise SkipSegment("segment sample rate too low")
     # ... implement your code here
@@ -121,7 +123,7 @@ We can now illustrate a usage of, e.g., `imap`. In this case, the output of our 
 ```python
 from stream2segment.process import imap
 
-for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dburl, segments_selection):
+for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dburl, segments_selection):  
     print()
     print('Segment Id: %d (event magnitude: %.1f)' % (segment_id, mag))
     print('Segment trace (first three points):')
@@ -132,8 +134,8 @@ for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dbur
     
     Segment Id: 2 (event magnitude: 8.1)
     Segment trace (first three points):
-      - Counts units (no response removed):    [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
-      - Physical units (response removed):     [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
+      - Counts units (no response removed):    [-1.42699395e-06 -1.43603990e-06 -1.42210201e-06]
+      - Physical units (response removed):     [-1.42699395e-06 -1.43603990e-06 -1.42210201e-06]
 
 
 <b>Caveat</b>: As you can see, the returned trace expected in count units is actually the same as the trace with response removed. This happened because **many `Stream` and `Trace` methods** (check ObsPy documentation in case of doubts) modify the objects in-place, i.e. they **permanently modify the returned value of `segment.stream()`** (which is cached in the segment object for performance reasons).
@@ -168,12 +170,12 @@ for (segment_id, mag, trace, trace_remresp) in imap(my_processing_function, dbur
     Segment Id: 2 (event magnitude: 8.1)
     Segment trace (first three points):
       - Counts units (no response removed):    [-314 -280 -251]
-      - Physical units (response removed):     [ -1.42699395e-06  -1.43603990e-06  -1.42210201e-06]
+      - Physical units (response removed):     [-1.42699395e-06 -1.43603990e-06 -1.42210201e-06]
 
 
 ## Iterating over selected segments<a name='iterating_over_selected_segments'></a>
 
-Although builtin functions `imap` and `process` should fit most of the user needs, if you need even more customization, a more low-level approach consists of simply work iteratively on the selected segments via `get_segments`, which is basically what the two builtin functions do under the hood with a given segments selection:
+Although builtin functions `imap` and `process` should fit most of the user needs, if you need even more customization, a more low-level approach consists of simply work iteratively on the selected segments via `get_segments`. This is basically what the two builtin functions do under the hood with a given segments selection:
 
 
 ```python
@@ -184,19 +186,9 @@ for seg in get_segments(dburl, segments_selection):
     break
 ```
 
-`get_segments` also accepts two keyword arguments to tune the query performances and specify which table columns to load or NOT to load:
+`get_segments` (and consequently, `imap` and `process` using it) opens a database session, yields selected segments and closes the session afterwards. A [database session](https://docs.sqlalchemy.org/en/latest/orm/session_basics.html) is an object that establishes all conversations with the database and represents a "holding zone"  for all the objects which you’ve loaded or associated with it during its lifespan.
 
-```python
-get_segments(..., load_only="id")  # load only the id of the segments
-get_segments(..., defer="data")  # **avoid** loading the waveform data of the segments
-```
-
-Both arguments accept strings (as in the snippet above), list of strings or `Segment` attributes. Note that a `Segment` attribute not loaded is still accessible, e.g. `Segment.data` in the second example works normally, but it will cause an additional database query the first time it is performed.
-
-
-`get_segments` opens a database session, yields selected segments and closes the session afterwards. A [database session](https://docs.sqlalchemy.org/en/13/orm/session_basics.html) is an object that establishes all conversations with the database and represents a "holding zone"  for all the objects which you’ve loaded or associated with it during its lifespan.
-
-Closing a session is recommended after you finished your work as it releases memory on the computer and (if the db is remote) on the server, avoiding potential problems. Note that after a session is closed, all segment objects are **detached** from the database, which means we can not access anymore all of its properties, but only those previously loaded. E.g., accessing the segment related objects (e.g. the event object) outside the for loop, raises an error:
+Closing a session is recommended after you finished your work as it releases memory on the computer and (if the db is remote) on the server, avoiding potential problems. `get_segments`, `imap` and `process` do this automatically. Note that after a session is closed, all segment objects are **detached** from the database, which means we can not access anymore all of its properties, but only those previously loaded. E.g., accessing the segment related objects (e.g. the event object) outside the for loop, raises an error:
 
 
 ```python
@@ -206,18 +198,25 @@ except Exception as exc:
     print('ERROR: ' + str(exc))
 ```
 
-    ERROR: Parent instance <Segment at 0x15ec97fa0> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
+    ERROR: Parent instance <Segment at 0x1303d7460> is not bound to a Session; lazy load operation of attribute 'event' cannot proceed (Background on this error at: http://sqlalche.me/e/13/bhk3)
 
 
-In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can call `get_segments` with a session object instead of a db url. Just remember to close the session manually at the end of your processing routine (see at the end of this notebook):
+## Accessing to the db (low level approach)<a name='accessing-the-db-low-level-approach'></a>
+
+In very specific cases where you want to keep the segments and all related objects accessible (i.e. attached to a session) also outside a `get_segments` for-loop, you can then call `get_segments` with a session object instead of a db url. 
+
+Using the `session` object is in general for users experienced with the [DB library](https://docs.sqlalchemy.org/en/20/orm/quickstart.html) employed by stream2segment.
+
+For these cases, we will show hereafter some properties of the `Segment` object in more details 
 
 
 ```python
-from stream2segment.process import get_session, get_segments
+from stream2segment.process import get_session, Segment
+
 session = get_session(dburl)
 
-for seg in get_segments(session, segments_selection):
-    break
+# query a random segment with a dummy filter just for illustrative purposes:
+seg = session.query(Segment).filter(Segment.id < 10).first()
 ```
 
 ### Backreferences (on related object's)
@@ -251,21 +250,22 @@ print(str(sta))
       event_type: None (NoneType)
       webservice_id: 1 (int)
       id: 1 (int)
-     related_objects (0 of 1 loaded):
+     related_objects (0 of 2 loaded):
+      webservice
       segments
     Station
      attributes (11 of 11 loaded):
       network: GE (str)
-      station: MTE (str)
-      latitude: 40.3997 (float)
-      longitude: -7.5442 (float)
-      elevation: 815.0 (float)
+      station: RUE (str)
+      latitude: 52.4759 (float)
+      longitude: 13.78 (float)
+      elevation: 40.0 (float)
       site_name: None (NoneType)
-      start_time: 2014-10-09 00:00:00 (datetime)
+      start_time: 2012-03-21 10:00:00 (datetime)
       end_time: None (NoneType)
-      inventory_xml: b'\x1f\x8b\x08\x00\xa4\x99\x1b\\\x02\xff' (bytes, 45120 elements, showing first 10 only)
+      inventory_xml: b'\x1f\x8b\x08\x00\xa4\x99\x1b\\\x02\xff' (bytes, 44710 elements, showing first 10 only)
       datacenter_id: 1 (int)
-      id: 1 (int)
+      id: 2 (int)
      related_objects (0 of 3 loaded):
       datacenter
       channels
@@ -278,23 +278,23 @@ This extremely powerful feature connecting several entities effortless is a natu
 
 
 ```python
-from stream2segment.process import orm
+from sqlalchemy.orm import load_only
 
 evt = seg.event
 # load event related segments (*risk of memory overflow: low):
-segments = evt.segments.options(orm.load_only('id')).all()
+segments = evt.segments.options(load_only(Segment.id)).all()
 
 cha = seg.channel
 # load channel related segments (*risk of memory overflow: medium):
-segments = cha.segments.options(orm.load_only('id')).all()
+segments = cha.segments.options(load_only(Segment.id)).all()
 
 sta = seg.station
 # load station related segments (*risk of memory overflow: high):
-segments = sta.segments.options(orm.load_only('id')).all()
+segments = sta.segments.options(load_only(Segment.id)).all()
 
 dct = seg.datacenter
 # load data center (e.g. IRIS) related segments (*risk of memory overflow: very high):
-segments = dct.segments.options(orm.load_only('id')).all()
+segments = dct.segments.options(load_only(Segment.id)).all()
 ```
 
 \* The levels of risk reported are just heuristically estimated and have to be considered reliable only relative to each other (an event has almost certainly less related segments than a channel, which has almost certainly less related segments than a station, and so on)
@@ -317,3 +317,8 @@ close_session(session, dispose_engine=False)
     True
 
 
+
+
+```python
+
+```
