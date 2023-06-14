@@ -9,7 +9,7 @@ This notebook assumes you have already run the download routine (`s2s download -
 
 ## Introduction
 
-Stream2segment has two main functions for working with downloaded data, `process` and `imap`. Both functions run custom code, a so-called *processing function* (pyfunc), on a selection of downloaded waveform segments. `imap` yields the output of pyfunc for each selected segment, `process` writes the output of pyfunc for each selected segment in a row of a chosen tabular file (HDF or CSV)
+Stream2segment has two main functions for working with downloaded data, **`process`** and **`imap`**:
 
 
 ```python
@@ -17,17 +17,28 @@ from stream2segment.process import process, imap
 # you can type help(process) or help(imap) for documentation
 ```
 
-**Note**: By running the command `s2s init` on the terminal, a fully documented Python module (`paramtable.py`) with a processing function called `main` is available. The function can be edited and used  to run customized code by invoking the module as script (`python paramtable.py`. You must edit the code smippet under `if __name__ == "__main__":` at the end of the module)
+Both functions run custom code implemented in a so-called *processing function* iteratively on a selection of downloaded waveform segments: 
+- `imap` yields the output of the processing function for each selected segment
+- `process` writes the output of the processing function for each selected segment in a row of a chosen tabular file (HDF or CSV)
 
-**In general, and especially for big data processing, this is the recommended way to process segments, as it avoids the unnecessary overhead of a Notebook**, which is designed for other purposes. For instance, `imap` and `process` can be run with parallel sub-processes for faster execution, but we do not know how efficiently a Notebook handles multiprocessing. Moreover, they can show on the terminal a  progress bar with the % of task done and the estimated reamining time, quite useful for hours-long tasks, but the progressbar can not be dispolayed on a Notebook
+In this notebook, we will show how to work on downloaded segments via `imap`. An example of `process` is found in the Python module `paramtable.py` available in the same directory of this Notebook, if the latter has been created with the command `s2s init`
+
+**Note**: The main goal of `paramtable.py` is to exemplify the case where a processing routine is run with a more "low level" approach from the terminal, without Jupyter: the module can be opened and modified easily following the documentation therein, and eventually run as script from the terminal:
+
+```console
+python paramtable.py
+```
+
+**In general, and especially for big data processing, this approach is the recommended way to process segments, as it avoids the unnecessary overhead of a Jupyter Notebook**, *which is designed for other purposes*. In addition, `imap` and `process` have several options that are not designed to be used within a Notebook (e.g., run with parallel sub-processes for faster execution, show progress bar with the % of task done and the estimated reamining time)
 
 ## Writing a custom processing routine with imap
 
-Regardless of your environment choice (terminal vs. notebook), a processing routine always involves the same operations: 
+Regardless of your environment or design choice, a processing routine always involves the same operations: 
 
 - Connect to a database
 - Select which segments to fetch
 - Run a processing function on the selected segments 
+
     
 ### Database URL<a href=''>
 
@@ -42,7 +53,7 @@ from stream2segment.process import yaml_load
 # dburl = yaml_load(download_file.yaml)['dburl']
 ```
 
-In this notebook, where we will use an example database (2 segments) available in the same directory of this notebook if you run the `s2s init` command. If you will have problem later accessing the database, check the current working directory and be sure the databse is in it. A database URL can be written according to the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls):
+In this Notebook we will use the default example database (2 segments) available in the same directory of this file after executing the command `s2s init`. If you will have problem later accessing the database, check the current working directory and be sure the database is in it. A database URL can be written according to the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls):
 
 
 ```python
