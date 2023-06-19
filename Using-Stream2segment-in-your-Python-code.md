@@ -48,9 +48,10 @@ In most cases, the database where the data has been downloaded and ready needs a
 
 
 ```python
-from stream2segment.process import yaml_load
+import yaml
 # uncomment the line below using an existing file on your OS:
-# dburl = yaml_load(download_file.yaml)['dburl']
+# with open('replace_with_your_download_config_path.yaml', 'r') as fpt:
+#    dburl = yaml.safe_load(fpt)['dburl']
 ```
 
 In this Notebook we will use the default example database (2 segments) available in the same directory of this file after executing the command `s2s init`. If you will have problem later accessing the database, check the current working directory and be sure the database is in it. A database URL can be written according to the [RFC-1738 syntax](https://docs.sqlalchemy.org/en/14/core/engines.html#database-urls):
