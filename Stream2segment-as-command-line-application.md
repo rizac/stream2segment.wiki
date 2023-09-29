@@ -116,7 +116,7 @@ The processing of data involves several applications, tools and requirements tha
 
   - A Python module (as of 2023, `paramtable.py`) that can be run as a script to produce a parametric table from the downloaded data and metadata. This file needs some configuration (at least the database URL), so open it before run and check at least the last part after "if __name__ == __main__" where all specifications are written, before run.
 
-> IMPORTANT Although less intuitive than a Notebook, a Python module should be preferably used when the processing is heavy in terms of memory or time, because it runs without interfaces in pure Python and it features some s2s utilities such as better I/O with the DB, and display of progress bar + estimated time available**. E.g.:
+> IMPORTANT **Although less intuitive than a Notebook, a Python module should be the preferred choice for heavy operations both in terms of memory or time, because it runs without interfaces in pure Python, and exploits several high-level features of Stream2segment such as an optimized I/O with the DB, and the automatic display of progress bar + estimated time available**. This is an example of a terminal window after running a custom Python module:
 
 
 ```console
