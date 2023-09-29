@@ -106,15 +106,15 @@ With Stream2segment, you can also **create class labels that can be toggled (on/
 
 ## Process
 
-The processing of data has such a variety of potential applications, tools and requirements that Stream2segment tries not to "reinvent the wheel". However, in order to help users, especially when dealing with a database storage, it offers some tutorials and Python modules that can be easily customized:
+The processing of data involves several applications, tools and requirements that Stream2segment tries not to "reinvent the wheel" but to help users accomplish their needs, especially when dealing with a database storage, via Python code templates and tutorials that can be easily customized:
 
 - An online [description of the Segment object](https://github.com/rizac/stream2segment/wiki/The-Segment-object) that might be useful in any custom Python code, and where the user can see the benefits of a backend database when accessing, filtering and selecting data
 
-- Two files, available via `s2s init` and as always **customizable and editable by the user**:
+- Two files, available via `s2s init` and as always **fully documented to be easily customized**:
 
   - a Jupyter notebook also available [online on a separate page of this wiki](https://github.com/rizac/stream2segment/wiki/Using-Stream2segment-in-your-Python-code)
 
-  - A Python module (as of 2023, `paramtable.py`) that can be run as a script to produce a parametric table from the downloaded data and metadata. This file needs some configuration (at least the database URL), so open it before run and check at least the last part after "if __name__ == __main__" where all specifications are written.
+  - A Python module (as of 2023, `paramtable.py`) that can be run as a script to produce a parametric table from the downloaded data and metadata. This file needs some configuration (at least the database URL), so open it before run and check at least the last part after "if __name__ == __main__" where all specifications are written, before run.
 
 > IMPORTANT Although less intuitive than a Notebook, a Python module should be preferably used when the processing is heavy in terms of memory or time, because it runs without interfaces in pure Python and it features some s2s utilities such as better I/O with the DB, and display of progress bar + estimated time available**. E.g.:
 
