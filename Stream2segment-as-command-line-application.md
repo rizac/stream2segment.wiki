@@ -81,7 +81,7 @@ After downloading, you can visualize raw waveforms and their meta-data in a brow
 
 ### Visualize custom plots
 
-In most cases users might want to show also processed data and/or show custom plots by passing a custom Python module with the plots implemented in it. Streams2segment offers with `s2s init` an already compiled module `gui.py`. By running:
+In most cases it is more useful to visualize processed waveforms and/or custom plots. This is possible by passing a Python module with the plot functions implemented in it. Streams2segment offers with `s2s init` an already compiled module `gui.py`. By running:
 
 ```console
 (env) s2s@localhost:~$ s2s show -d download.yaml  -p gui.py
@@ -89,7 +89,7 @@ In most cases users might want to show also processed data and/or show custom pl
 
 you will see the GUI depicted in the figure below. **As always, `gui.py` can be customizable with any user defined plot or Python code: simply open the file and follow the specifications therein to produce your custom GUI**. 
 
-> Note remember there is also an optional `config` in YAML syntax to define your plot parameters that tune your plots and that are editable from within the GUI to update the plots dynamically. If a config is not passed, stream2segment will search for one matching the processing file (if not found, then your module is assumed to work without config). Because the command `s2s init` also creates a `gui.yaml` file, the previous command is equivalent to:
+> Note remember there is also an optional `config` in YAML syntax that can be used in your plot functions to tune your plots, and that are editable from within the GUI to update the plots dynamically. If a config is not passed, stream2segment will search for one matching the processing file (if not found, then your module is assumed to work without config). Because the command `s2s init` also creates a `gui.yaml` file, the previous command is equivalent to:
 
 ```console
 (env) s2s@localhost:~$ s2s show -d download.yaml  -p gui.py -c -p gui.yaml
@@ -101,7 +101,7 @@ Type `s2s show --help` for further details. Example of the output of the command
 
 ### Class Labeling
 
-Another important feature of Stream2segment is to **create class labels on the database, that can be toggled (on/off) for each segment from within the GUI**: just define your labels with the command `s2s db classlabel`, and those labels will appear in your GUI to annotate segments via checkbox controls (for ref., in the lower right corner of the figure above). Annotating segments via class labels is useful to select/discard data later in your processing code, or prepare labelled databases for e.g. supervised machine learning applications
+With Stream2segment, you can also **create class labels that can be toggled (on/off) for each segment from within the GUI**: just define your labels with the command `s2s db classlabel`, and those labels will appear in your GUI to annotate segments via checkbox controls (for ref., in the lower right corner of the figure above). Class labels will be stored on the chosen database alongside data and metadata. Annotating segments via class labels is useful to select/discard data later in your processing code, or prepare labelled databases for e.g. supervised machine learning applications
 
 
 ## Process
